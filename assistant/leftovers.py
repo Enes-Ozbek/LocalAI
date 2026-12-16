@@ -39,7 +39,7 @@ KEYS = {".aws", ".azure", ".kube", ".docker", ".gcloud", ".config/gcloud", ".con
 RECENT_DAYS = 14   # a leftover changed in the last 2 weeks is only removed when the user named its app
 OWNED = 0.85       # an installed program this close to the folder's name owns it: a leftover verdict becomes ask
 SHOWN_MATCH = 0.7  # closer than this, an installed program is listed in the folder's facts
-PART = 25          # folders per model call: about 2,000 tokens of facts
+PART = 25          # folders per model call: about 2,000 tokens of facts; gpu.py makes it 50 on cards with 8 GB+
 MAX_WALK = 200_000  # files counted per folder before it is called big and the walk stops
 
 PROGRAM_EXT = {".exe", ".dll", ".sys", ".msi", ".jar", ".node", ".pyd", ".so", ".dylib", ".bat", ".ps1"}

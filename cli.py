@@ -10,7 +10,7 @@ Type 'undo' to reverse the last applied changes, 'quit' to exit.
 import argparse
 from pathlib import Path
 
-from assistant import agent, executor, llm
+from assistant import agent, executor, gpu, llm
 
 
 def main():
@@ -19,7 +19,9 @@ def main():
     ap.add_argument("--model", default=llm.MODEL)
     args = ap.parse_args()
     base = Path(args.base).resolve()
-    print(f"Model: {llm.label(args.model)}   Folders under: {base}\nType a request, 'undo' or 'quit'.")
+    gpu.setup(llm.LLAMA_SERVER if llm.BACKEND == "llama-server" else None)
+    print(f"Model: {llm.label(args.model)}   Folders under: {base}\nGPU: {gpu.describe()}\n"
+          "Type a request, 'undo' or 'quit'.")
     session = agent.Session(base, args.model)
 
     while True:
