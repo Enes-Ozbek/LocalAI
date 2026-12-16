@@ -14,93 +14,60 @@
 })();
 </script>
 <style>
-/* Figtree is served by app.py from assistant/fonts (SIL Open Font License): nothing is loaded from the internet. */
-@font-face { font-family: "Figtree"; font-style: normal; font-weight: 300 900; font-display: swap;
-  src: url(/fonts/figtree-latin.woff2) format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: "Figtree"; font-style: normal; font-weight: 300 900; font-display: swap;
-  src: url(/fonts/figtree-latin-ext.woff2) format("woff2");
-  unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-
-/* Folder Assistant design system: tokens */
+/* Windows 11 Settings look: Segoe UI Variable (part of Windows, so nothing is loaded from the internet), the WinUI
+   colours for Mica, cards, accent and InfoBars, a navigation pane on the left and the conversation on the right. */
 :root {
-  --bg: #f6f6f4; --surface: #ffffff; --text: #1a1a1c; --text-muted: #5f6066;
-  --line: #e5e5e2; --line-strong: #86878d;
-  --accent: #1d5bbf; --on-accent: #ffffff; --accent-tint: #eaf1fc; --delete: #b3361a;
-  --folder: #f3c457; --folder-back: #dca43a; --folder-edge: #9a6a10; --file-paper: #ffffff; --file-edge: #86878d;
-  --type-pdf: #c0392b; --type-image: #1f7a52; --type-doc: #2f62c4; --type-app: #55595f; --type-text: #7c6418; --on-type: #ffffff;
-  --font-sans: "Figtree", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 40px;
-  --radius-sm: 5px; --radius-md: 8px; --radius-lg: 12px; --radius-pill: 999px;
+  --font: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --base: #f3f3f3; --card: #fbfbfb; --card-hover: #f6f6f6; --card-border: #e5e5e5; --card-sub: #f7f7f7; --divider: #eaeaea;
+  --text: #1b1b1b; --text2: #5f5f5f; --text3: #8a8a8a;
+  --accent: #005fb8; --on-accent: #ffffff; --accent-link: #005fb8; --accent-subtle: #dce6f0; --accent-bottom: #003f7a;
+  --nav-sel: #eaeaea; --nav-hover: #ededed;
+  --btn: #fdfdfd; --btn-hover: #f8f8f8; --btn-border: #e3e3e3; --btn-bottom: #cfcfcf;
+  --input: #fdfdfd; --input-focus: #ffffff; --input-border: #e3e3e3; --input-bottom: #8a8a8a;
+  --cb-border: #8a8a8a; --cb-bg: #f7f7f7;
+  --track: #e1e1e1; --bin: #c42b1c; --stay: #9a9a9a;
+  --note: #f6f6f6; --note-border: #e5e5e5; --note-icon: #005fb8; --note-glyph: #ffffff;
+  --caution: #fff4ce; --caution-border: #f0e2b0; --caution-icon: #9d5d00; --caution-glyph: #ffffff;
+  --critical: #fde7e9; --critical-border: #f4cdd1; --critical-icon: #c42b1c; --critical-glyph: #ffffff;
+  --success: #dff6dd; --success-border: #c6e9c3; --success-icon: #0f7b0f; --success-glyph: #ffffff;
+  --tag: #e9e9e9; --tag-text: #5f5f5f;
+  --folder: #f9c952; --folder-back: #e8a93a; --folder-edge: #c98a1a; --file-paper: #ffffff; --file-edge: #8a8a8a;
+  --type-pdf: #c42b1c; --type-image: #1e7a45; --type-doc: #1f5fc4; --type-app: #5a5f67; --type-text: #77680f; --on-type: #ffffff;
+  --n-chat: #0f6cbd; --n-chat2: #62abf5; --n-find: #0b7a75; --n-find2: #3cc0b5; --n-apps: #c45a12; --n-apps2: #f59b45;
+  --n-about: #5b6b7f; --n-about2: #a2b1c4;
   color-scheme: light;
 }
-/* dark: set by the script below from the Light/Dark button, or from Windows when it was never pressed */
+/* dark: set by the script above from the theme button, or from Windows when it was never pressed */
 :root[data-theme="dark"] {
-  --bg: #121313; --surface: #1c1d1f; --text: #ececed; --text-muted: #a3a4aa;
-  --line: #2d2e31; --line-strong: #6f7076;
-  --accent: #8db5ff; --on-accent: #0f1726; --accent-tint: #1b2638; --delete: #ff8c6b;
-  --folder: #e2b24a; --folder-back: #b8892c; --folder-edge: #e2b24a; --file-paper: #2b2c30; --file-edge: #8a8b91;
-  --type-pdf: #ff8a80; --type-image: #6fd39a; --type-doc: #8db5ff; --type-app: #b9bcc6; --type-text: #d9bf7a; --on-type: #121313;
+  --base: #202020; --card: #2b2b2b; --card-hover: #323232; --card-border: #1d1d1d; --card-sub: #272727; --divider: #3a3a3a;
+  --text: #ffffff; --text2: #cfcfcf; --text3: #9d9d9d;
+  --accent: #60cdff; --on-accent: #000000; --accent-link: #60cdff; --accent-subtle: #2a3a42; --accent-bottom: #4db0de;
+  --nav-sel: #2d2d2d; --nav-hover: #292929;
+  --btn: #343434; --btn-hover: #3a3a3a; --btn-border: #3a3a3a; --btn-bottom: #303030;
+  --input: #2d2d2d; --input-focus: #1f1f1f; --input-border: #383838; --input-bottom: #a0a0a0;
+  --cb-border: #a0a0a0; --cb-bg: #262626;
+  --track: #3c3c3c; --bin: #ff99a4; --stay: #8e8e8e;
+  --note: #2b2b2b; --note-border: #1d1d1d; --note-icon: #60cdff; --note-glyph: #000000;
+  --caution: #433519; --caution-border: #4e4024; --caution-icon: #fce100; --caution-glyph: #000000;
+  --critical: #442726; --critical-border: #553232; --critical-icon: #ff99a4; --critical-glyph: #000000;
+  --success: #393d1b; --success-border: #454a22; --success-icon: #6ccb5f; --success-glyph: #000000;
+  --tag: #383838; --tag-text: #cfcfcf;
+  --folder: #edbe4f; --folder-back: #c99a2e; --folder-edge: #a27b1e; --file-paper: #343434; --file-edge: #9d9d9d;
+  --type-pdf: #ff9c92; --type-image: #7fd8a3; --type-doc: #9cc1ff; --type-app: #c9c9c9; --type-text: #e2d488; --on-type: #202020;
+  --n-chat: #4ca3f0; --n-chat2: #9fd0ff; --n-find: #2fb3a8; --n-find2: #8fe3da; --n-apps: #e5822f; --n-apps2: #ffc07e;
+  --n-about: #8a9bb0; --n-about2: #c5d1de;
   color-scheme: dark;
 }
 html, body { margin: 0; min-height: 100%; }
 [hidden] { display: none !important; }
-
-body.fa { min-height: 100vh; display: flex; flex-direction: column; }
-.fa { font-family: var(--font-sans); font-size: 15px; line-height: 22px; color: var(--text); background: var(--bg); }
-.fa *, .fa *::before, .fa *::after { box-sizing: border-box; }
-.fa :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-.fa-title { margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -.01em; }
-.fa-small { font-size: 13px; line-height: 18px; }
-.fa-muted { color: var(--text-muted); }
-.fa-del { color: var(--delete); }
-
-/* top bar */
-.fa-top { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: var(--space-4); min-height: 60px;
-  padding: 10px var(--space-5); border-bottom: 1px solid var(--line); background: var(--surface); }
-.fa-top .name { font-weight: 700; white-space: nowrap; }
-.fa-top .grow { flex: 1; }
-
-/* buttons */
-.fa-btn { appearance: none; font: inherit; font-weight: 600; height: 40px; padding: 0 18px; display: inline-flex; align-items: center; gap: var(--space-2);
-  border-radius: var(--radius-md); border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); cursor: pointer; white-space: nowrap; }
-.fa-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.fa-btn:disabled, .fa-btn.primary:disabled { background: transparent; border: 1px dashed var(--line-strong); color: var(--text-muted); cursor: default; }
-.fa-link { appearance: none; background: none; border: 0; padding: 0; font: inherit; font-size: 14px; color: var(--text-muted);
-  text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }
-.fa-link:disabled { cursor: default; text-decoration: none; }
-.fa-theme { appearance: none; font: inherit; font-size: 14px; font-weight: 600; height: 32px; padding: 0 12px 0 10px; display: inline-flex;
-  align-items: center; gap: 6px; border-radius: var(--radius-md); border: 1px solid var(--line-strong); background: var(--surface);
-  color: var(--text); cursor: pointer; white-space: nowrap; }
-.fa-theme:hover { background: var(--accent-tint); }
-.fa-theme svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-
-/* checkbox */
-.fa-check { appearance: none; -webkit-appearance: none; flex: none; width: 18px; height: 18px; margin: 0; position: relative; cursor: pointer;
-  border: 1.5px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); }
-.fa-check:checked, .fa-check:indeterminate { background: var(--accent); border-color: var(--accent); }
-.fa-check:checked::after { content: ""; position: absolute; left: 4.5px; top: 1px; width: 5px; height: 10px;
-  border: solid var(--on-accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
-.fa-check:indeterminate::after { content: ""; position: absolute; left: 3px; top: 6.75px; width: 9px; height: 2px; background: var(--on-accent); }
-
-/* request box */
-.fa-request { display: flex; gap: var(--space-2); flex: 1; min-width: 0; }
-
-/* request box: along the bottom of the window, lined up with the page */
-.fa-compose { position: sticky; bottom: 0; z-index: 1; border-top: 1px solid var(--line); background: var(--surface); }
-.fa-compose .inner { max-width: 1100px; margin: 0 auto; padding: 12px var(--space-5) 14px; }
-.fa-input { flex: 1; min-width: 0; height: 40px; padding: 0 14px; font: inherit; color: var(--text); background: var(--surface);
-  border: 1px solid var(--line-strong); border-radius: var(--radius-md); }
-.fa-input::placeholder { color: var(--text-muted); opacity: 1; }
-.fa-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-
-/* pills */
-.fa-pill { display: inline-block; padding: 0 7px; border-radius: var(--radius-pill); font-size: 11.5px; line-height: 17px; font-weight: 600; }
-.fa-pill.new { background: var(--accent-tint); color: var(--accent); }
-.fa-pill.renamed { border: 1px solid var(--line-strong); color: var(--text-muted); line-height: 15px; }
+body.fx { font-family: var(--font); font-size: 14px; line-height: 20px; color: var(--text); background: var(--base); }
+.fx *, .fx *::before, .fx *::after { box-sizing: border-box; }
+.fx :focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+.fx button { font: inherit; color: inherit; }
 
 /* icons */
+.fx-g { display: block; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .fa-ic { display: block; flex: none; overflow: visible; }
 .fa-ic .back { fill: var(--folder-back); stroke: var(--folder-edge); stroke-width: 1; }
 .fa-ic .front { fill: var(--folder); stroke: var(--folder-edge); stroke-width: 1; }
@@ -111,132 +78,291 @@ body.fa { min-height: 100vh; display: flex; flex-direction: column; }
 .fa-ic .band.image { fill: var(--type-image); }
 .fa-ic .band.app { fill: var(--type-app); }
 .fa-ic .band.text { fill: var(--type-text); }
-.fa-ic .tag { fill: var(--on-type); font-family: var(--font-sans); font-size: 7.5px; font-weight: 700; letter-spacing: .3px; }
-.fa-ic .bin { fill: none; stroke: var(--delete); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.fa-ic .tag { fill: var(--on-type); font-family: var(--font); font-size: 7.5px; font-weight: 700; letter-spacing: .3px; }
+.fa-ic .bin { fill: none; stroke: var(--bin); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
-/* the page */
-.fv-wrap { flex: 1; width: 100%; max-width: 1100px; margin: 0 auto; padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-4); }
-.fv-head p { margin: 2px 0 0; }
-.fv-cols { display: grid; grid-template-columns: 340px 28px minmax(0, 1fr); align-items: stretch; }
-.fv-arrow { display: grid; place-items: center; color: var(--text-muted); font-size: 18px; }
-.fv-cols.done { grid-template-columns: minmax(0, 1fr); }
-.fv-cols.done .fv-arrow, .fv-cols.done .fv-win.now { display: none; }
+/* the window: navigation pane on the left, the page on the right */
+.fx-shell { display: flex; min-height: 100vh; }
+.fx-nav { position: sticky; top: 0; flex: none; width: 300px; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; padding: 0 16px 16px; }
+.fx-titlebar { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 4px; font-size: 12px; line-height: 16px; }
+.fx-tag { padding: 0 6px; border-radius: 4px; background: var(--tag); color: var(--tag-text); font-size: 12px; line-height: 16px; white-space: nowrap; }
+.fx-who { display: flex; align-items: center; gap: 16px; padding: 12px 4px 20px; }
+.fx-avatar { position: relative; width: 64px; height: 64px; flex: none; border-radius: 50%; background: var(--accent-subtle); color: var(--accent); display: grid; place-items: center; }
+.fx-avatar .badge { position: absolute; right: -2px; bottom: -2px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--base);
+  display: grid; place-items: center; background: var(--text3); color: var(--base); }
+.fx-avatar .badge.ok { background: var(--success-icon); color: var(--success-glyph); }
+.fx-avatar .badge.wait { background: var(--accent); color: var(--on-accent); }
+.fx-avatar .badge.bad { background: var(--critical-icon); color: var(--critical-glyph); }
+.fx-who .tx { min-width: 0; }
+.fx-who b { display: block; font-weight: 600; }
+.fx-who span { display: block; font-size: 12px; line-height: 16px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fx-find { position: relative; margin: 0 0 12px; }
+.fx-find .fx-input { width: 100%; padding-right: 36px; }
+.fx-find button { position: absolute; right: 2px; top: 2px; width: 28px; height: 28px; border: 0; border-radius: 4px; background: transparent;
+  color: var(--text2); display: grid; place-items: center; cursor: pointer; }
+.fx-find button:hover { background: var(--nav-hover); }
+.fx-navlist { display: flex; flex-direction: column; gap: 4px; }
+.fx-navitem { position: relative; display: flex; align-items: center; gap: 16px; width: 100%; height: 36px; padding: 0 12px 0 16px; border: 0;
+  border-radius: 4px; background: transparent; text-align: left; cursor: pointer; white-space: nowrap; }
+.fx-navitem:hover { background: var(--nav-hover); }
+.fx-navitem[aria-current="page"] { background: var(--nav-sel); }
+.fx-navitem[aria-current="page"]::before { content: ""; position: absolute; left: 0; top: 10px; width: 3px; height: 16px; border-radius: 2px; background: var(--accent); }
+.fx-navitem svg { display: block; flex: none; }
+.fx-navfoot { margin-top: auto; padding-top: 12px; }
 
-/* a window */
-.fv-win { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
-.fv-bar { display: flex; align-items: center; gap: var(--space-2); min-height: 46px; padding: 0 var(--space-4); border-bottom: 1px solid var(--line); white-space: nowrap; }
-.fv-bar .which { font-weight: 600; margin-right: var(--space-2); }
-.fv-bar .grow { flex: 1; }
-.fv-bar .where { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.fv-crumbs { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; }
-.fv-crumbs button { appearance: none; background: none; border: 0; padding: 2px 4px; margin: 0 -4px; font: inherit; color: var(--text); cursor: pointer; border-radius: 4px; }
-.fv-crumbs button:hover { background: var(--accent-tint); }
-.fv-crumbs .sep { color: var(--text-muted); }
-.fv-back { appearance: none; width: 28px; height: 28px; margin-left: -6px; border-radius: var(--radius-md); border: 0; background: none; color: var(--text);
-  font: inherit; font-size: 18px; line-height: 1; cursor: pointer; display: grid; place-items: center; }
-.fv-back:hover { background: var(--accent-tint); }
-.fv-back:disabled { color: var(--line-strong); cursor: default; background: none; }
-.fv-status { margin-top: auto; display: flex; align-items: center; gap: var(--space-2); min-height: 40px; padding: 9px var(--space-4); border-top: 1px solid var(--line);
-  font-size: 13px; line-height: 18px; color: var(--text-muted); overflow-wrap: anywhere; }
-.fv-status b { color: var(--text); font-weight: 600; }
-.fv-text { padding: var(--space-4); white-space: pre-wrap; overflow-wrap: anywhere; }
-.fv-text.say { max-height: 260px; overflow-y: auto; }
+.fx-content { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 0 40px 0 12px; }
+.fx-col { width: 100%; max-width: 1000px; }
+.fx-pagehead { display: flex; align-items: center; gap: 4px; padding: 54px 0 18px; }
+.fx-pagehead h1 { margin: 0; flex: 1; min-width: 0; font-family: var(--font-display); font-size: 28px; line-height: 36px; font-weight: 600; }
+.fx-main { flex: 1; padding-bottom: 28px; }
+.fx-compose { position: sticky; bottom: 0; z-index: 2; background: var(--base); padding: 12px 0 14px; }
+.fx-compose form { display: flex; gap: 8px; }
+.fx-compose .fx-input { flex: 1; height: 40px; padding: 0 14px; }
+.fx-compose .fx-btn { height: 40px; padding: 0 16px; }
+.fx-caption { margin: 6px 0 0; font-size: 12px; line-height: 16px; color: var(--text3); }
+.fx-intro { margin: -6px 0 20px; color: var(--text2); max-width: 72ch; }
 
-/* progress while a request runs */
-.fv-track { padding: 0 var(--space-4) var(--space-4); }
-.fa-progress { position: relative; height: 6px; border-radius: var(--radius-pill); background: var(--line); overflow: hidden; }
-.fa-progress .fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: inherit; background: var(--accent); transition: width .4s; }
-.fa-progress.indeterminate .fill { width: 30%; animation: fa-slide 1.4s ease-in-out infinite; }
-@keyframes fa-slide { from { left: -30%; } to { left: 100%; } }
-@media (prefers-reduced-motion: reduce) { .fa-progress.indeterminate .fill { animation-duration: 4s; } }
+/* controls */
+.fx-btn { appearance: none; height: 32px; padding: 0 12px; border-radius: 4px; border: 1px solid var(--btn-border); border-bottom-color: var(--btn-bottom);
+  background: var(--btn); display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; white-space: nowrap; }
+.fx-btn:hover { background: var(--btn-hover); }
+.fx-btn.accent { background: var(--accent); border-color: var(--accent); border-bottom-color: var(--accent-bottom); color: var(--on-accent); }
+.fx-btn.accent:hover { opacity: .9; }
+.fx-btn.subtle { background: transparent; border-color: transparent; }
+.fx-btn.subtle:hover { background: var(--nav-hover); }
+.fx-btn.icon { width: 32px; padding: 0; }
+.fx-btn:disabled, .fx-btn.accent:disabled { cursor: default; opacity: 1; color: var(--text3); background: var(--btn); border-color: var(--btn-border); }
+.fx-btn.subtle:disabled { background: transparent; border-color: transparent; }
+.fx-link { appearance: none; background: none; border: 0; padding: 0; color: var(--accent-link) !important; cursor: pointer; text-align: left; white-space: nowrap; }
+.fx-link:hover { text-decoration: underline; }
+.fx-input { min-width: 0; height: 32px; padding: 0 12px; border-radius: 4px; border: 1px solid var(--input-border); border-bottom-color: var(--input-bottom);
+  background: var(--input); color: var(--text); font: inherit; }
+.fx-input::placeholder { color: var(--text2); opacity: 1; }
+.fx-input:focus { outline: none; background: var(--input-focus); border-bottom-color: var(--accent); box-shadow: inset 0 -1px 0 var(--accent); }
+.fx-cb { appearance: none; -webkit-appearance: none; flex: none; width: 20px; height: 20px; margin: 0; border-radius: 4px; border: 1px solid var(--cb-border);
+  background: var(--cb-bg); display: grid; place-items: center; cursor: pointer; }
+.fx-cb:checked, .fx-cb:indeterminate { background: var(--accent); border-color: var(--accent); }
+.fx-cb:checked::after { content: ""; width: 9px; height: 5px; margin-top: -2px; border: solid var(--on-accent); border-width: 0 0 1.75px 1.75px; transform: rotate(-45deg); }
+.fx-cb:indeterminate::after { content: ""; width: 8px; height: 1.75px; background: var(--on-accent); border-radius: 1px; }
+.fx-cb:disabled { cursor: default; opacity: .55; }
 
-/* Now: a list */
-.fv-list { list-style: none; margin: 0; padding: 6px 0; max-height: 560px; overflow-y: auto; }
-.fv-row { display: flex; align-items: center; gap: var(--space-3); padding: 7px var(--space-4); cursor: pointer; }
-.fv-row:hover { background: var(--accent-tint); }
-.fv-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
-.fv-row .to { font-size: 13px; line-height: 18px; color: var(--text-muted); white-space: nowrap; max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
-.fv-row.off .nm { color: var(--text-muted); text-decoration: line-through; }
-.fv-row.kept { cursor: default; }
-.fv-row .spacer { width: 18px; flex: none; }
-.fv-more { padding: 7px var(--space-4); font-size: 13px; line-height: 18px; color: var(--text-muted); }
+/* cards and setting rows */
+.fx-card { background: var(--card); border: 1px solid var(--card-border); border-radius: 4px; }
+.fx-stack { display: flex; flex-direction: column; gap: 4px; }
+.fx-row { display: flex; align-items: center; gap: 16px; padding: 12px 16px; min-height: 66px; }
+.fx-row.wrap { flex-wrap: wrap; }
+.fx-row.wrap > .fx-tx { flex: 1 1 220px; }  /* narrow windows: the buttons go below the text instead of squeezing it */
+.fx-row > .fx-g { color: var(--text2); }
+button.fx-row { width: 100%; text-align: left; cursor: pointer; }
+button.fx-row:hover { background: var(--card-hover); }
+.fx-tx { flex: 1; min-width: 0; }
+.fx-t { display: block; overflow-wrap: anywhere; }
+.fx-d { display: block; margin-top: 1px; font-size: 12px; line-height: 16px; color: var(--text2); overflow-wrap: anywhere; }
+.fx-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fx-sec { display: flex; align-items: center; gap: 12px; margin: 28px 0 8px; }
+.fx-sec h3 { margin: 0; flex: 1; min-width: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+.fx-sec .n { color: var(--text2); white-space: nowrap; }
+.fx-text { padding: 16px 20px; }
+.fx-text p { margin: 0 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fx-text p:last-child { margin-bottom: 0; }
 
-/* examples on the first screen */
-.fv-ex { appearance: none; width: 100%; text-align: left; font: inherit; color: var(--text); background: none; border: 0;
-  display: flex; flex-direction: column; padding: 10px var(--space-4); cursor: pointer; }
-.fv-ex:hover { background: var(--accent-tint); }
-.fv-ex + .fv-ex { border-top: 1px solid var(--line); }
+/* InfoBar */
+.fx-info { display: flex; align-items: flex-start; gap: 12px; padding: 13px 16px; border-radius: 4px; border: 1px solid var(--note-border); background: var(--note); }
+.fx-info > svg { flex: none; margin-top: 2px; }
+.fx-info .c { fill: var(--note-icon); } .fx-info .gl { stroke: var(--note-glyph); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.fx-info .dot { fill: var(--note-glyph); }
+.fx-info.caution { background: var(--caution); border-color: var(--caution-border); }
+.fx-info.caution .c { fill: var(--caution-icon); } .fx-info.caution .gl { stroke: var(--caution-glyph); } .fx-info.caution .dot { fill: var(--caution-glyph); }
+.fx-info.critical { background: var(--critical); border-color: var(--critical-border); }
+.fx-info.critical .c { fill: var(--critical-icon); } .fx-info.critical .gl { stroke: var(--critical-glyph); } .fx-info.critical .dot { fill: var(--critical-glyph); }
+.fx-info.success { background: var(--success); border-color: var(--success-border); }
+.fx-info.success .c { fill: var(--success-icon); } .fx-info.success .gl { stroke: var(--success-glyph); }
+.fx-info .fx-tx { overflow-wrap: anywhere; }
+.fx-info .fx-tx b { font-weight: 600; }
+.fx-info .fx-acts { margin: -6px -8px -6px 0; }
 
-/* search results */
-.fv-res { align-items: flex-start; }
-.fv-res .fa-check, .fv-res .fa-ic { margin-top: 2px; }
-.fv-res .body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.fv-res .body .nm { flex: none; }
-.fv-res .meta { font-size: 13px; line-height: 18px; color: var(--text-muted); overflow-wrap: anywhere; }
-.fv-res .snippet { font-size: 13px; line-height: 18px; color: var(--text-muted); font-style: italic; overflow-wrap: anywhere; }
+/* the conversation */
+.fx-thread { display: flex; flex-direction: column; gap: 32px; }
+.fx-turn { display: flex; flex-direction: column; scroll-margin-top: 16px; }
+.fx-bubble { align-self: flex-end; max-width: 70%; margin-bottom: 20px; padding: 9px 14px; border-radius: 8px; background: var(--accent-subtle);
+  white-space: pre-wrap; overflow-wrap: anywhere; }
+.fx-replyhead { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.fx-replyhead b { font-weight: 600; }
+.fx-replyhead span { font-size: 12px; line-height: 16px; color: var(--text3); }
+.fx-reply > .fx-stack + .fx-stack, .fx-reply > .fx-card + .fx-stack, .fx-reply > .fx-info + .fx-card, .fx-reply > .fx-card + .fx-card,
+.fx-reply > .fx-info + .fx-info, .fx-reply > .fx-card + .fx-info { margin-top: 4px; }
+.fx-reply > .fx-caption { margin-top: 8px; }
 
-/* After: big icons */
-.fv-body { max-height: 560px; overflow-y: auto; }
-.fv-grid { display: grid; grid-template-columns: repeat(auto-fill, 116px); gap: var(--space-2); padding: var(--space-4); align-content: start; }
-.fv-tile { appearance: none; font: inherit; color: var(--text); background: none; border: 1px solid transparent; border-radius: var(--radius-md);
-  padding: 10px 6px 8px; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); cursor: default; text-align: center; min-width: 0; }
-.fv-tile:hover { background: var(--accent-tint); }
-.fv-tile.sel { background: var(--accent-tint); border-color: var(--accent); }
-.fv-tile .nm { font-size: 13px; line-height: 17px; font-weight: 500; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.fv-tile .sub { font-size: 12px; line-height: 16px; color: var(--text-muted); }
-.fv-bin { display: flex; align-items: center; gap: var(--space-3); margin: 0 var(--space-4) var(--space-4); padding: 10px var(--space-3);
-  border: 1px dashed var(--line-strong); border-radius: var(--radius-md); font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }
-.fv-empty { padding: var(--space-5) var(--space-4); color: var(--text-muted); font-size: 14px; }
+/* working on a request */
+.fx-ring { width: 20px; height: 20px; flex: none; border-radius: 50%; border: 2px solid var(--track); border-top-color: var(--accent); animation: fx-spin .9s linear infinite; }
+@keyframes fx-spin { to { transform: rotate(360deg); } }
+.fx-progress { position: relative; height: 4px; margin: 0 16px 16px; border-radius: 2px; background: var(--track); overflow: hidden; }
+.fx-progress i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: inherit; background: var(--accent); transition: width .4s; }
+.fx-progress.indeterminate i { width: 30%; animation: fx-slide 1.4s ease-in-out infinite; }
+@keyframes fx-slide { from { left: -30%; } to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .fx-ring { animation-duration: 3s; } .fx-progress.indeterminate i { animation-duration: 4s; } }
 
-/* bottom actions */
-.fv-actions { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
-.fv-actions .grow { flex: 1; min-width: 220px; font-size: 14px; line-height: 20px; color: var(--text-muted); }
-.fv-actions .grow b { color: var(--text); font-weight: 600; }
-.fv-actions .fa-input { flex: 0 1 260px; }
-.fv-done { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding: 12px var(--space-4); border-radius: var(--radius-lg); background: var(--accent-tint); }
-.fv-done .grow { flex: 1; min-width: 220px; }
-.fv-done .log { display: block; font-size: 13px; line-height: 18px; color: var(--text-muted); overflow-wrap: anywhere; }
-.fv-note { padding: 10px var(--space-4); border: 1px dashed var(--line-strong); border-radius: var(--radius-md); font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
-.fv-note:empty { display: none; }
+/* the plan: what it does, like the Storage page */
+.fx-hero { padding: 20px 20px 8px; }
+.fx-hero .top { display: flex; flex-wrap: wrap; gap: 16px 20px; align-items: center; padding-bottom: 16px; }
+.fx-hero .top > .fx-tx { flex: 1 1 240px; }
+.fx-hero h2 { margin: 0; font-family: var(--font-display); font-size: 20px; line-height: 28px; font-weight: 600; overflow-wrap: anywhere; }
+.fx-hero p { margin: 4px 0 0; color: var(--text2); overflow-wrap: anywhere; }
+.fx-heroicon { position: relative; width: 56px; height: 56px; flex: none; }
+.fx-heroicon .badge { position: absolute; right: -4px; bottom: 0; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--card);
+  display: grid; place-items: center; background: var(--accent); color: var(--on-accent); }
+.fx-heroicon .badge.ok { background: var(--success-icon); color: var(--success-glyph); }
+.fx-usage { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; column-gap: 16px; row-gap: 8px; align-items: center; padding: 12px 0;
+  border-top: 1px solid var(--divider); }
+.fx-usage > .fx-g { color: var(--accent); }
+.fx-usage.bin > .fx-g { color: var(--bin); }
+.fx-usage.stay > .fx-g { color: var(--stay); }
+.fx-usage .n { color: var(--text2); white-space: nowrap; }
+.fx-bar { grid-column: 2 / 4; height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; }
+.fx-bar i { display: block; height: 100%; border-radius: 2px; background: var(--accent); }
+.fx-usage.bin .fx-bar i { background: var(--bin); }
+.fx-usage.stay .fx-bar i { background: var(--stay); }
 
-/* leftover cleanup: one section per kind of folder */
-.fv-sec { padding: 10px var(--space-4) 2px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--text-muted); }
-.fv-sec + .fv-list, .fv-list + .fv-sec { border-top: 1px solid var(--line); }
-.fv-look { font-size: 13px; line-height: 18px; color: var(--delete); overflow-wrap: anywhere; }
-.fv-note b { font-weight: 600; }
+/* segmented After | Now */
+.fx-seg { display: flex; padding: 2px; gap: 2px; border-radius: 6px; background: var(--nav-sel); }
+.fx-seg button { height: 28px; padding: 0 14px; border-radius: 4px; border: 1px solid transparent; background: transparent; color: var(--text2); font-size: 13px; cursor: pointer; }
+.fx-seg button[aria-pressed="true"] { background: var(--card); border-color: var(--btn-border); color: var(--text); font-weight: 600; }
 
-@media (max-width: 820px) {
-  .fa-top { padding: 10px var(--space-4); gap: var(--space-3); }
-  .fa-compose .inner { padding: 10px var(--space-4) 12px; }
-  .fv-wrap { padding: var(--space-4); }
-  .fv-cols { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
-  .fv-arrow { transform: rotate(90deg); }
+/* After: one tile per folder */
+.fx-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.fx-tile { display: flex; align-items: center; min-width: 0; background: var(--card); border: 1px solid var(--card-border); border-radius: 4px; }
+.fx-tile:hover { background: var(--card-hover); }
+.fx-tile.sel { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.fx-tile > button { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px 8px 12px 14px; border: 0; background: none; text-align: left; cursor: pointer; }
+.fx-tile > button:disabled { cursor: default; }
+.fx-tile > .fx-cb, .fx-tile > .fx-g { margin-right: 12px; }
+.fx-tile .fx-tx { overflow: hidden; }
+.fx-tile .nm { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fx-tile .nm b { font-weight: 600; }
+.fx-tile .nm .c { color: var(--text3); margin-left: 6px; }
+.fx-tile .fx-d { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fx-tile.off .fa-ic { opacity: .45; }
+.fx-tile.off .nm b { color: var(--text2); text-decoration: line-through; }
+.fx-tile.stay { background: transparent; border-style: dashed; border-color: var(--text3); }
+.fx-tile.stay > .fx-g { color: var(--text2); }
+
+/* expanders and file rows */
+.fx-exp { overflow: hidden; }
+.fx-exp-head { display: flex; align-items: center; gap: 16px; padding: 12px 8px 12px 16px; min-height: 66px; }
+.fx-exp-head > .fx-g { color: var(--text2); }
+.fx-chev { width: 32px; height: 32px; flex: none; border: 0; border-radius: 4px; background: transparent; color: var(--text2); display: grid; place-items: center; cursor: pointer; }
+.fx-chev:hover { background: var(--nav-hover); }
+.fx-chev[aria-expanded="true"] svg { transform: rotate(180deg); }
+.fx-exp-body { background: var(--card-sub); border-top: 1px solid var(--divider); }
+.fx-file { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 56px 6px 52px; }
+.fx-file + .fx-file, .fx-file + .fx-more { border-top: 1px solid var(--divider); }
+.fx-file .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-file .note { max-width: 45%; font-size: 12px; line-height: 16px; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-file.off .nm { color: var(--text3); text-decoration: line-through; }
+.fx-more { padding: 12px 16px 14px 52px; }
+.fx-parts { list-style: none; margin: 0; padding: 14px 16px 16px 52px; display: flex; flex-direction: column; gap: 14px; }
+.fx-parts li { display: flex; gap: 12px; }
+.fx-parts .num { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--text3); font-size: 12px; line-height: 20px; text-align: center; color: var(--text2); }
+.fx-parts p { margin: 2px 0 0; color: var(--text2); white-space: pre-wrap; overflow-wrap: anywhere; max-width: 75ch; }
+
+/* lists: the folder now, search results, app folders */
+.fx-list { list-style: none; margin: 0; padding: 0; }
+.fx-li { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 16px; }
+.fx-list > li + li > .fx-li, .fx-list > li + li.fx-li { border-top: 1px solid var(--divider); }
+label.fx-li { cursor: pointer; }
+label.fx-li:hover { background: var(--card-hover); }
+.fx-li .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-li .to { max-width: 45%; font-size: 12px; line-height: 16px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fx-li .to .del { color: var(--bin); }
+.fx-li.off .nm { color: var(--text3); text-decoration: line-through; }
+.fx-li .spacer { width: 20px; flex: none; }
+.fx-li.top { align-items: flex-start; }
+.fx-li.top > .fx-cb, .fx-li.top > .fa-ic { margin-top: 2px; }
+.fx-li .body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.fx-li .meta { font-size: 12px; line-height: 16px; color: var(--text2); overflow-wrap: anywhere; }
+.fx-li .snippet { font-size: 12px; line-height: 16px; color: var(--text2); font-style: italic; overflow-wrap: anywhere; }
+.fx-li .look { font-size: 12px; line-height: 16px; color: var(--caution-icon); overflow-wrap: anywhere; }
+:root[data-theme="dark"] .fx-li .look { color: var(--caution-icon); }
+.fx-listhead { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 16px; border-bottom: 1px solid var(--divider); }
+.fx-listhead b { font-weight: 600; }
+.fx-listmore { padding: 12px 16px; border-top: 1px solid var(--divider); font-size: 12px; line-height: 16px; color: var(--text2); }
+
+@media (max-width: 860px) {
+  .fx-shell { flex-direction: column; }
+  .fx-nav { position: static; width: auto; height: auto; overflow: visible; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px; padding: 0 16px 8px; }
+  .fx-titlebar { width: 100%; }
+  .fx-who { display: none; }
+  .fx-find { width: 100%; margin: 0 0 4px; }
+  .fx-navlist { flex-direction: row; }
+  .fx-navitem { width: auto; gap: 10px; padding: 0 12px; }
+  .fx-navitem[aria-current="page"]::before { left: 12px; right: 12px; top: auto; bottom: 0; width: auto; height: 3px; }
+  .fx-navfoot { margin: 0; padding: 0; }
+  .fx-content { padding: 0 16px; }
+  .fx-pagehead { padding-top: 16px; }
+  .fx-file { padding-right: 16px; }
 }
-@media (max-width: 520px) { #sandbox { display: none; } }
+@media (max-width: 520px) {
+  .fx-navitem span { display: none; }
+  .fx-tiles { grid-template-columns: minmax(0, 1fr); }
+  .fx-bubble { max-width: 90%; }
+}
 </style>
 </head>
-<body class="fa">
-<header class="fa-top">
-  <span class="name">Folder Assistant</span>
-  <span class="grow"></span>
-  <span class="fa-small fa-muted" id="sandbox" hidden
-        title="Folder names point at the test sandbox: “Downloads” means sandbox\Downloads, not your real folder.">Test sandbox</span>
-  <button class="fa-link" id="undo" type="button">Undo last run</button>
-  <button class="fa-theme" id="theme" type="button"></button>
-</header>
-<main class="fv-wrap" id="main"></main>
-<footer class="fa-compose"><div class="inner">
-  <form class="fa-request" id="form">
-    <input class="fa-input" id="request" autocomplete="off" aria-label="Request"
-           placeholder="e.g. organise downloads, don’t delete anything">
-    <button class="fa-btn" id="send" type="submit">Send</button>
-  </form>
-</div></footer>
+<body class="fx">
+<div class="fx-shell">
+  <nav class="fx-nav" aria-label="Folder Assistant">
+    <div class="fx-titlebar">
+      <svg class="fa-ic" viewBox="0 0 48 48" width="16" height="16" aria-hidden="true"><path class="back" d="M4.5 11a3 3 0 0 1 3-3h10.2l4 4H40.5a3 3 0 0 1 3 3v22a3 3 0 0 1-3 3h-33a3 3 0 0 1-3-3z"/><path class="front" d="M4.5 19a3 3 0 0 1 3-3h33a3 3 0 0 1 3 3v18a3 3 0 0 1-3 3h-33a3 3 0 0 1-3-3z"/></svg>
+      <span>Folder Assistant</span>
+      <span class="fx-tag" id="sandbox" hidden
+            title="Folder names point at the test sandbox: “Downloads” means sandbox\Downloads, not your real folder.">Test sandbox</span>
+    </div>
+    <div class="fx-who" id="who"></div>
+    <form class="fx-find" id="find-form" role="search">
+      <input class="fx-input" id="find" autocomplete="off" aria-label="Find a file" placeholder="Find a file">
+      <button type="submit" aria-label="Search"><svg class="fx-g" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button>
+    </form>
+    <div class="fx-navlist">
+      <button class="fx-navitem" type="button" data-page="assistant" aria-label="Assistant" title="Assistant" aria-current="page">
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 5.5A2.5 2.5 0 0 1 5.5 3h9A2.5 2.5 0 0 1 17 5.5v6a2.5 2.5 0 0 1-2.5 2.5H9l-4 3.2V14H5.5A2.5 2.5 0 0 1 3 11.5z" fill="var(--n-chat)"/><path d="M10 5.6l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9z" fill="var(--n-chat2)"/></svg>
+        <span>Assistant</span></button>
+      <button class="fx-navitem" type="button" data-page="find" aria-label="Find files" title="Find files">
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="var(--n-find2)"/><circle cx="8.5" cy="8.5" r="3.3" fill="var(--n-find)" opacity=".35"/><path d="M12.6 12.6l4.6 4.6" stroke="var(--n-find)" stroke-width="2.6" stroke-linecap="round"/></svg>
+        <span>Find files</span></button>
+      <button class="fx-navitem" type="button" data-page="apps" aria-label="Clean up apps" title="Clean up apps">
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2.5" y="2.5" width="6.5" height="6.5" rx="1.6" fill="var(--n-apps)"/><rect x="11" y="2.5" width="6.5" height="6.5" rx="1.6" fill="var(--n-apps2)"/><rect x="2.5" y="11" width="6.5" height="6.5" rx="1.6" fill="var(--n-apps2)"/><path d="M12 12l5 5M17 12l-5 5" stroke="var(--n-apps)" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>Clean up apps</span></button>
+    </div>
+    <div class="fx-navfoot">
+      <button class="fx-navitem" type="button" data-page="about" aria-label="About" title="About">
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="var(--n-about2)"/><path d="M10 9v5" stroke="var(--n-about)" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="6.4" r="1.2" fill="var(--n-about)"/></svg>
+        <span>About</span></button>
+    </div>
+  </nav>
+  <div class="fx-content">
+    <div class="fx-col fx-pagehead">
+      <h1 id="page-title">Assistant</h1>
+      <button class="fx-btn subtle" id="undo" type="button"><svg class="fx-g" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Undo last run</button>
+      <button class="fx-btn subtle icon" id="theme" type="button"></button>
+    </div>
+    <main class="fx-col fx-main" id="main"></main>
+    <footer class="fx-compose" id="compose">
+      <div class="fx-col">
+        <form id="form">
+          <input class="fx-input" id="request" autocomplete="off" aria-label="Request"
+                 placeholder="Ask about your files or tell me what to tidy">
+          <button class="fx-btn accent" id="send" type="submit"><svg class="fx-g" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Send</button>
+        </form>
+        <p class="fx-caption">The model runs on this PC. Your files never leave it.</p>
+      </div>
+    </footer>
+  </div>
+</div>
 
 <script>
 const TOKEN = "__TOKEN__";
 
-// ---- icons: a folder, a file page with a coloured label band, the Recycle Bin
+// ---- icons: a folder, a file page with a coloured label band, the Recycle Bin (the app's own shapes)
 const SVG = "http://www.w3.org/2000/svg";
 const SHAPES = {
   folder: '<path class="back" d="M4.5 11a3 3 0 0 1 3-3h10.2l4 4H40.5a3 3 0 0 1 3 3v22a3 3 0 0 1-3 3h-33a3 3 0 0 1-3-3z"/>' +
@@ -265,22 +391,102 @@ function icon(kind, size) {
   s.append(t);
   return s;
 }
+// line glyphs in the Fluent style: fixed markup
+const GLYPHS = {
+  chevR: '<path d="M9 6l6 6-6 6"/>', chevD: '<path d="M6 9l6 6 6-6"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+  moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+  bin: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
+  move: '<path d="M4 12h12M12 7l5 5-5 5"/><path d="M20 5v14"/>',
+  out: '<path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5"/><path d="M3 12h11M10 8l4 4-4 4"/>',
+  rename: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  keep: '<path d="M12 21s-7-4.4-7-10.5V5.5L12 3l7 2.5v5C19 16.6 12 21 12 21z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
+  files: '<path d="M15 3H9a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7z"/><path d="M15 3v4h4"/><path d="M4 8v11a2 2 0 0 0 2 2h8"/>',
+  copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/>',
+  download: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/>',
+  app: '<path d="M20.5 7.5L12 3 3.5 7.5 12 12z"/><path d="M3.5 7.5v9L12 21l8.5-4.5v-9M12 12v9"/>',
+  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.1"/>',
+  ask: '<path d="M20.5 12a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.1-4.2A8.5 8.5 0 1 1 20.5 12z"/><path d="M9.7 9.6a2.4 2.4 0 1 1 3.3 2.2c-.6.3-1 .8-1 1.4v.3M12 16.6v.1"/>',
+  sort: '<path d="M7 4v16M3.5 16.5L7 20l3.5-3.5M17 20V4M13.5 7.5L17 4l3.5 3.5"/>',
+  spark: '<path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  chip: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>',
+  x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>', dots: '<path d="M6 12h.1M12 12h.1M18 12h.1"/>'
+};
+function glyph(name, size = 16) {
+  const s = document.createElementNS(SVG, "svg");
+  for (const [k, v] of Object.entries({ viewBox: "0 0 24 24", width: size, height: size, class: "fx-g", "aria-hidden": "true" })) s.setAttribute(k, v);
+  s.innerHTML = GLYPHS[name];  // fixed markup from GLYPHS
+  return s;
+}
+// the round InfoBar icon: i, !, x or a tick on a coloured circle (fixed markup)
+const SEVERITY = {
+  note: '<circle class="c" cx="8" cy="8" r="8"/><path class="gl" d="M8 7.2v4.4"/><circle class="dot" cx="8" cy="4.8" r="1"/>',
+  caution: '<circle class="c" cx="8" cy="8" r="8"/><path class="gl" d="M8 4.2v4.6"/><circle class="dot" cx="8" cy="11.4" r="1"/>',
+  critical: '<circle class="c" cx="8" cy="8" r="8"/><path class="gl" d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8"/>',
+  success: '<circle class="c" cx="8" cy="8" r="8"/><path class="gl" d="M4.8 8.2l2.2 2.2 4.2-4.4"/>'
+};
+function severity(kind) {
+  const s = document.createElementNS(SVG, "svg");
+  for (const [k, v] of Object.entries({ viewBox: "0 0 16 16", width: 16, height: 16, "aria-hidden": "true" })) s.setAttribute(k, v);
+  s.innerHTML = SEVERITY[kind];
+  return s;
+}
 
 // Builds elements with textContent only: file names and model text never become HTML.
 function el(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
     if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
     else if (k === "class") e.className = v;
-    else e.setAttribute(k, v);
+    else e.setAttribute(k, v === true ? "" : v);
   }
   return fill(e, ...kids);
 }
 function fill(node, ...kids) { node.replaceChildren(...kids.flat(Infinity).filter(k => k != null && k !== false && k !== "")); return node; }
-function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
+function plural(n, word, many) { return n + " " + (n === 1 ? word : many || word + "s"); }
 function size(kb) { return kb >= 1048576 ? (kb / 1048576).toFixed(1) + " GB" : kb >= 1024 ? (kb / 1024).toFixed(1) + " MB" : Math.round(kb) + " KB"; }
 function lastPart(path) { return (path || "").split(/[\\/]/).filter(Boolean).pop() || path || ""; }
+function parentOf(path) { return (path || "").replace(/[\\/][^\\/]*$/, ""); }
 function lower1(text) { return text ? text.charAt(0).toLowerCase() + text.slice(1) : ""; }
+function upper1(text) { return text ? text.charAt(0).toUpperCase() + text.slice(1) : ""; }
+function andList(parts) { return parts.length < 2 ? parts.join("") : parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1]; }
+function names(list, shown = 2) {
+  return list.length <= shown + 1 ? andList(list) : list.slice(0, shown).join(", ") + " and " + (list.length - shown) + " more";
+}
+function took(seconds) {
+  const s = (seconds || []).reduce((a, b) => a + b, 0);
+  if (!s) return "";
+  return "answered in " + (s >= 60 ? Math.floor(s / 60) + " min " + Math.round(s % 60) + " s" : s.toFixed(1) + " s");
+}
+
+// setting cards
+function row(ic, title, desc, ...end) {
+  return el("div", { class: "fx-row" }, ic, el("div", { class: "fx-tx" }, el("span", { class: "fx-t" }, title),
+    desc ? el("span", { class: "fx-d" }, desc) : null), end);
+}
+function card(...kids) { return el("div", { class: "fx-card" }, kids); }
+function sec(title, end) { return el("div", { class: "fx-sec" }, el("h3", {}, title), end); }
+function infoBar(kind, title, text, ...acts) {
+  return el("div", { class: "fx-info " + kind, role: kind === "critical" ? "alert" : kind === "success" ? "status" : null }, severity(kind),
+    el("div", { class: "fx-tx" }, title ? el("b", {}, title) : null, title && text ? " " : null, text || null),
+    acts.length ? el("div", { class: "fx-acts" }, acts) : null);
+}
+function button(label, onclick, cls = "", ic = null) {
+  return el("button", { class: "fx-btn " + cls, type: "button", onclick }, ic ? glyph(ic) : null, label);
+}
+function checkbox(label, on, onchange) {
+  const b = el("input", { type: "checkbox", class: "fx-cb", "aria-label": label });
+  b.checked = on === true;
+  b.indeterminate = on === null;  // some of a group
+  b.addEventListener("change", () => onchange(b.checked));
+  return b;
+}
+function paragraphs(text) { return (text || "").split(/\n\s*\n/).map(p => p.trim()).filter(Boolean).map(p => el("p", {}, p)); }
 
 async function api(path, body = {}) {
   const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-Token": TOKEN },
@@ -291,61 +497,191 @@ async function api(path, body = {}) {
 
 const main = document.getElementById("main"), input = document.getElementById("request");
 const sendBtn = document.getElementById("send"), undoBtn = document.getElementById("undo");
-let info = null, busy = false;
+const compose = document.getElementById("compose"), pageTitle = document.getElementById("page-title");
+let info = null, busy = false, page = "assistant", stopped = false;
+const restartNote = infoBar("critical", "Restart the app.", "This window was updated, but the app that was already running is the old one. " +
+  "Close the black Folder Assistant window (or press Ctrl+C in it), then open Folder Assistant.bat again.");
 
-function show(...nodes) { fill(main, ...nodes); window.scrollTo(0, 0); }
-function setBusy(on) { busy = on; sendBtn.disabled = undoBtn.disabled = on; }
-function head(title, sub) {
-  return el("div", { class: "fv-head" }, el("h1", { class: "fa-title" }, title), sub ? el("p", { class: "fa-small fa-muted" }, sub) : null);
-}
-// a plain window with the assistant's words in it
-function say(label, text, folder, seconds) {
-  return el("section", { class: "fv-win" },
-    el("div", { class: "fv-bar" }, el("span", { class: "which" }, label), folder ? el("span", { class: "fa-muted where", title: folder }, folder) : null,
-      el("span", { class: "grow" }), seconds ? el("span", { class: "fa-small fa-muted" }, seconds) : null),
-    el("div", { class: "fv-text say" }, text));
-}
-function newRequest() {
-  return el("div", { class: "fv-actions" }, el("span", { class: "grow" }),
-    el("button", { class: "fa-btn", type: "button", onclick: () => { home(); input.select(); input.focus(); } }, "New request"));
-}
-function notAnswering(e) { show(head("The app is not answering", "Is app.py still running? " + e.message)); }
+function setBusy(on) { busy = on; sendBtn.disabled = undoBtn.disabled = on || stopped; }
+function notAnswering(e) { return infoBar("critical", "The app is not answering.", "Is app.py still running? " + e.message); }
 
-// ---- first screen
-function home() {
-  show(head("What should I do?", "Name a folder and say what you want done. The files are read on this PC, you see the folder " +
-         "before and after, and nothing changes until you press Apply."),
-    el("section", { class: "fv-win" },
-      el("div", { class: "fv-bar" }, el("span", { class: "which" }, "Try one of these")),
-      (info ? info.examples : []).map(x => el("button", { class: "fv-ex", type: "button", onclick: () => send(x.text) },
-        el("span", {}, x.text), el("span", { class: "fa-small fa-muted" }, x.hint)))),
-    info?.runtime?.error ? el("div", { class: "fv-note", role: "alert" }, "The model didn’t start: " + info.runtime.error.replace(/\.$/, "") +
-      ". Your next request tries again.") : null,
-    info ? el("p", { class: "fa-small fa-muted", style: "margin:0" }, "Model: " + info.model + " (",
-      el("span", { id: "model-state" }, modelState()), ")" + gpuText(info.gpu) + " · Folders under: " + info.base +
-      " · Deletes go to the Recycle Bin." +
-      (info.quarantine_mb ? " · App folders you cleaned up: " + size(info.quarantine_mb * 1024) + ", deleted for good " +
-        info.quarantine_days + " days after the cleanup." : "")) : null);
+// ---- pages: the navigation pane on the left
+const TITLES = { assistant: "Assistant", find: "Find files", apps: "Clean up apps", about: "About" };
+function go(name) {
+  page = name;
+  for (const b of document.querySelectorAll(".fx-navitem")) {
+    if (b.dataset.page === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  }
+  pageTitle.textContent = TITLES[name];
+  compose.hidden = name !== "assistant";
+  if (stopped) fill(main, restartNote);
+  else if (name === "assistant") fill(main, turns.length ? thread : homeView());
+  else if (name === "find") fill(main, findPage());
+  else if (name === "apps") fill(main, appsPage());
+  else fill(main, aboutPage());
+  if (name !== "assistant") window.scrollTo(0, 0);
 }
-// The settings the app picked for this graphics card: how many files the model looks at in one go.
-function gpuText(g) {
-  if (!g) return "";
-  const card = g.gpu ? g.gpu + ", " + g.memory_gb + " GB" : "not found, so the 6 GB settings";
-  return " · GPU: " + card + " (" + g.files_per_part + " files per part" + (g.gpu && g.reason ? ", because " + g.reason : "") + ")";
-}
-// The app starts the model when it opens and closes it when it quits: show whether it is loaded yet.
+for (const b of document.querySelectorAll(".fx-navitem")) b.addEventListener("click", () => go(b.dataset.page));
+
+// the model and the graphics card, at the top of the pane
 function modelState() {
   const rt = info && info.runtime;
   return !rt ? "" : rt.loading ? "loading on your GPU…" : rt.ready ? "ready" : rt.error ? "didn’t start" : "starts with your first request";
+}
+function gpuLine(g) { return !g ? "" : g.gpu ? g.gpu + ", " + g.memory_gb + " GB" : "No graphics card found"; }
+function drawWho() {
+  const rt = info && info.runtime;
+  const state = !rt ? "" : rt.loading ? "wait" : rt.ready ? "ok" : rt.error ? "bad" : "";
+  const title = !info ? "Folder Assistant" : !rt ? "Model" : rt.loading ? "Model loading" : rt.ready ? "Model ready"
+              : rt.error ? "Model didn’t start" : "Model not loaded yet";
+  const badge = el("span", { class: "badge " + state }, glyph(state === "bad" ? "x" : state === "wait" ? "dots" : "check", 12));
+  fill(document.getElementById("who"), el("div", { class: "fx-avatar" }, glyph("spark", 30), info ? badge : null),
+    el("div", { class: "fx-tx" }, el("b", {}, title), info ? el("span", { title: "The model runs on this PC: " + info.model }, info.model) : null,
+      gpuLine(info && info.gpu) ? el("span", { title: gpuLine(info.gpu) }, gpuLine(info.gpu)) : null));
 }
 async function watchModel() {
   while (info?.runtime?.loading) {
     await pause(1500);
     try { info.runtime = (await api("/api/info")).runtime; } catch (e) { return; }
-    const shown = document.getElementById("model-state");
-    if (shown && !info.runtime.error) shown.textContent = modelState();
-    else if (shown) home();
+    drawWho();
+    if (page === "about") go("about");
+    if (page === "assistant" && !turns.length) go("assistant");
   }
+}
+
+// ---- the conversation: each request and its answer, newest last. Only the newest plan can be applied.
+const thread = el("div", { class: "fx-thread" });
+const turns = [];
+function newTurn(text) {
+  for (const t of turns) retire(t);
+  const reply = el("div", { class: "fx-reply" });
+  const bubble = el("div", { class: "fx-bubble" }, text);
+  const t = { node: el("section", { class: "fx-turn", "aria-label": "Your request and the answer" }, bubble, reply), reply, bubble };
+  turns.push(t);
+  thread.append(t.node);
+  while (turns.length > 8) turns.shift().node.remove();
+  if (page !== "assistant") go("assistant"); else if (!thread.isConnected) fill(main, thread);
+  t.node.scrollIntoView({ block: "start" });
+  return t;
+}
+// an older answer stays readable, but its ticks and buttons stop working
+function retire(t) {
+  if (t.retired) return;
+  t.retired = true;
+  if (t.onRetire) t.onRetire();
+  t.reply.inert = true;
+}
+function replyHead(seconds) {
+  return el("div", { class: "fx-replyhead" }, icon("folder", 20), el("b", {}, "Folder Assistant"), seconds ? el("span", {}, seconds) : null);
+}
+function answer(t, seconds, ...nodes) { fill(t.reply, replyHead(seconds), nodes); }
+
+// ---- first screen
+const EXAMPLE_ICONS = [[/leftover|uninstall/i, "app"], [/^(find|where|look for)/i, "search"], [/\?/, "ask"], [/delete|clean/i, "bin"],
+                       [/what's|what’s|tell me/i, "files"]];
+function homeView() {
+  const ex = (info ? info.examples : []).map(x => {
+    const ic = (EXAMPLE_ICONS.find(([re]) => re.test(x.text)) || [0, "sort"])[1];
+    return el("button", { class: "fx-row fx-card", type: "button", onclick: () => send(x.text) }, glyph(ic, 20),
+      el("span", { class: "fx-tx" }, el("span", { class: "fx-t" }, x.text), el("span", { class: "fx-d" }, x.hint)), glyph("chevR", 16));
+  });
+  return [
+    el("p", { class: "fx-intro" }, "Name a folder and say what you want done. The files are read on this PC, you see the plan first, " +
+      "and nothing changes until you press Apply."),
+    info?.runtime?.error ? infoBar("critical", "The model didn’t start.", info.runtime.error.replace(/\.$/, "") + ". Your next request tries again.") : null,
+    sec("Try one of these"), el("div", { class: "fx-stack" }, ex)];
+}
+
+// ---- Find files: a search goes to the Assistant page like any request
+function findWords(q, where) {
+  q = q.trim();
+  if (!q) return "";
+  const words = /^(find|where|look for|search|show me)\b/i.test(q) ? q : "find " + q;
+  return where.trim() ? words + " in " + where.trim() : words;
+}
+function findPage() {
+  const q = el("input", { class: "fx-input", style: "flex:1 1 240px", "aria-label": "What to look for", placeholder: "A name, a kind of file or words inside" });
+  const where = el("input", { class: "fx-input", style: "flex:0 1 220px", "aria-label": "Folder to look in", placeholder: "In a folder (optional)" });
+  const search = () => { const text = findWords(q.value, where.value); if (text) send(text); };
+  for (const box of [q, where]) box.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); search(); } });
+  const ex = [["find my cv", "By name"], ["find pdfs from last month in downloads", "By kind and date, in one folder"],
+              ["where is the rental contract", "By words inside documents"], ["find big videos", "By size"]];
+  return [
+    el("p", { class: "fx-intro" }, "Search your folders by name, kind, date, size or words inside a document. " +
+      "Then tick files to delete them or move them, with the same preview first."),
+    card(el("div", { class: "fx-row wrap" }, glyph("search", 20), q, where, button("Search", search, "accent", "search"))),
+    sec("Try one of these"),
+    el("div", { class: "fx-stack" }, ex.map(([text, hint]) => el("button", { class: "fx-row fx-card", type: "button", onclick: () => send(text) },
+      glyph("search", 20), el("span", { class: "fx-tx" }, el("span", { class: "fx-t" }, text), el("span", { class: "fx-d" }, hint)), glyph("chevR", 16)))),
+    el("p", { class: "fx-caption" }, "Results show in Assistant. Show in folder opens File Explorer.")];
+}
+document.getElementById("find-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const box = document.getElementById("find"), text = findWords(box.value, "");
+  if (text && !busy) { box.value = ""; send(text); }
+});
+
+// ---- Clean up apps
+function appsPage() {
+  const days = info ? info.quarantine_days : 7;
+  const name = el("input", { class: "fx-input", style: "flex:0 1 220px", "aria-label": "App name", placeholder: "App name, like Docker" });
+  const one = () => { if (name.value.trim()) send("clean up after " + name.value.trim()); };
+  name.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); one(); } });
+  const qText = el("span", { class: "fx-d" });
+  const emptyBtn = button("Empty now", null);
+  let sure = false;
+  const drawQ = () => {
+    const mb = info ? info.quarantine_mb : 0;
+    qText.textContent = mb ? size(mb * 1024) + " of app folders you cleaned up. Each is deleted for good " + days + " days after its cleanup."
+                           : "Empty. Folders you clean up wait here for " + days + " days, so Undo can put them back.";
+    emptyBtn.hidden = !mb;
+  };
+  emptyBtn.addEventListener("click", async () => {
+    if (busy) return;
+    if (!sure) { sure = true; emptyBtn.textContent = "Delete for good? Click again"; return; }
+    setBusy(true);
+    try {
+      const x = await api("/api/empty");
+      if (x.error) qText.textContent = "Not emptied: " + x.error;
+      else { info.quarantine_mb = 0; drawQ(); qText.textContent = "Deleted for good: " + size(x.freed_mb * 1024) + ". Undo can’t bring these folders back now."; }
+    } catch (e) { qText.textContent = "The app is not answering: " + e.message; }
+    setBusy(false);
+  });
+  drawQ();
+  api("/api/info").then(r => { if (info) { info.quarantine_mb = r.quarantine_mb; drawQ(); } }).catch(() => {});  // an Undo may have emptied it
+  const hero = card(el("div", { class: "fx-hero" }, el("div", { class: "top" },
+    el("div", { class: "fx-heroicon", style: "display:grid;place-items:center;border-radius:8px;background:var(--accent-subtle);color:var(--accent)" }, glyph("app", 30)),
+    el("div", { class: "fx-tx" }, el("h2", {}, "Leftovers of uninstalled apps"),
+      el("p", {}, "Apps you removed can leave folders behind in AppData and your home folder. I check each one against the programs " +
+        "installed on this PC and say what can go. Nothing is deleted straight away: ticked folders wait in a quarantine for " + days + " days.")),
+    button("Look for leftovers", () => send("find leftovers of apps I uninstalled"), "accent", "search"))));
+  hero.firstChild.style.paddingBottom = "4px";
+  return [
+    hero,
+    sec("More"),
+    el("div", { class: "fx-stack" },
+      card(el("div", { class: "fx-row wrap" }, glyph("app", 20), el("div", { class: "fx-tx" }, el("span", { class: "fx-t" }, "Clean up after one app"),
+        el("span", { class: "fx-d" }, "Only the folders that app left behind")), name, button("Look", one))),
+      card(el("div", { class: "fx-row wrap" }, glyph("lock", 20), el("div", { class: "fx-tx" }, el("span", { class: "fx-t" }, "Quarantine"), qText), emptyBtn))),
+    el("p", { class: "fx-caption" }, "Results show in Assistant. Windows, Microsoft and the folders of installed programs are never touched.")];
+}
+
+// ---- About
+function aboutPage() {
+  if (!info) return infoBar("caution", "The app hasn’t answered yet.", "");
+  const g = info.gpu;
+  const gpuDesc = !g ? "" : (g.gpu ? g.gpu + ", " + g.memory_gb + " GB" : "Not found, so the settings for 6 GB cards") + ". The model looks at " +
+    g.files_per_part + " files at a time" + (g.gpu && g.reason ? ", because " + g.reason : "") + ".";
+  const rows = [
+    row(glyph("spark", 20), "Model: " + info.model, "It runs on this PC with " +
+      ({ "llama-server": "llama.cpp", ollama: "Ollama" }[info.backend] || info.backend) + ". Right now it " +
+      (modelState() === "ready" ? "is ready." : modelState() === "starts with your first request" ? "starts with your first request." : "is " + modelState())),
+    g ? row(glyph("chip", 20), "Graphics card", gpuDesc) : null,
+    row(glyph("folder", 20), "Folders", "Folder names point at " + info.base + "." + (info.sandbox ? " This is the test sandbox: “Downloads” means sandbox\\Downloads, not your real folder." : "")),
+    row(glyph("bin", 20), "Deleted files", "Deletes go to the Recycle Bin. Undo last run puts everything back, deleted files too."),
+    row(glyph("lock", 20), "Privacy", "Everything happens on this PC. Your files are read here and never sent anywhere."),
+    row(glyph("info", 20), "Version", "App version " + info.version)];
+  return el("div", { class: "fx-stack" }, rows.filter(Boolean).map(r => card(r)));
 }
 
 // ---- a request
@@ -371,37 +707,36 @@ function recall(e) {
 
 async function send(text) {
   text = (text ?? input.value).trim();
-  if (!text || busy) return;
+  if (!text || busy || stopped) return;
   remember(text);
-  input.value = "";  // the request shows in the page while it runs; Up brings it back into the box
+  input.value = "";  // the request shows in the conversation while it runs; Up brings it back into the box
+  const t = newTurn(text);
   setBusy(true);
   try {
     const r = await api("/api/run", { text });
-    if (r.error) { setBusy(false); return show(head("Something went wrong", r.error), newRequest()); }
-    follow(r.busy ? "Your earlier request is still running. Its answer comes first; send this one again after it." : "");
+    if (r.error) { setBusy(false); return answer(t, "", infoBar("critical", "Something went wrong.", r.error)); }
+    follow(r.busy ? "Your earlier request is still running. Its answer comes first; send this one again after it." : "", t);
   } catch (e) {
     setBusy(false);
-    notAnswering(e);
+    answer(t, "", notAnswering(e));
   }
 }
 
 // The request runs in the app, not in this page: the page asks every second how it is going, so a reload or a
 // second window picks up the same request instead of starting another one.
 let following = 0;
-async function follow(note) {
+async function follow(note, t) {
   const me = ++following;
   setBusy(true);
-  const asked = el("div", { class: "fv-text" });
-  const fillBar = el("div", { class: "fill" });
-  const track = el("div", { class: "fa-progress indeterminate", role: "progressbar", "aria-label": "Working" }, fillBar);
-  const step = el("span", {}, "Reading the folder and asking the model.");
-  const clock = el("span", { class: "fa-small fa-muted" }, "0 s");
-  show(head("Working on it", "This can take up to a minute. Nothing on disk changes until you press Apply."),
-    note ? el("div", { class: "fv-note", role: "status" }, note) : null,
-    el("section", { class: "fv-win" },
-      el("div", { class: "fv-bar" }, el("span", { class: "which" }, "Your request"), el("span", { class: "grow" }), clock),
-      asked, el("div", { class: "fv-track" }, track),
-      el("div", { class: "fv-status" }, step)));
+  t = t || newTurn("…");  // after a reload: the request's own words come with the first answer from the app
+  const bar = el("i");
+  const track = el("div", { class: "fx-progress indeterminate", role: "progressbar", "aria-label": "Working" }, bar);
+  const step = el("span", { class: "fx-d" }, "Reading the folder and asking the model.");
+  const clock = el("span", { class: "fx-d", style: "white-space:nowrap" }, "0 s");
+  answer(t, "", note ? infoBar("note", null, note) : null,
+    card(el("div", { class: "fx-row" }, el("span", { class: "fx-ring", "aria-hidden": "true" }),
+      el("div", { class: "fx-tx" }, el("span", { class: "fx-t" }, "Working on it"), step), clock), track),
+    el("p", { class: "fx-caption" }, "This can take a minute or more for big folders. Nothing on disk changes until you press Apply."));
   let misses = 0;
   while (me === following) {
     let st;
@@ -409,513 +744,552 @@ async function follow(note) {
       st = await api("/api/progress");
       misses = 0;
     } catch (e) {
-      if (++misses >= 5) { following = 0; setBusy(false); return notAnswering(e); }  // about 5 s without an answer
+      if (++misses >= 5) { following = 0; setBusy(false); return answer(t, "", notAnswering(e)); }  // about 5 s without an answer
       await pause(1000);
       continue;
     }
     if (me !== following) return;
-    if (info && st.runtime) info.runtime = st.runtime;  // a request may have started the model again
+    if (info && st.runtime) { info.runtime = st.runtime; drawWho(); }  // a request may have started the model again
+    if (st.text) t.bubble.textContent = st.text;
     if (!st.running) {
       setBusy(false);
-      if (!st.result) return home();
-      if (st.result.error) return show(head("Something went wrong", st.result.error), newRequest());
-      return result(st.result);
+      if (!st.result) return answer(t, "", infoBar("note", "This request stopped without an answer.", "Send it again."));
+      if (st.result.error) return answer(t, "", infoBar("critical", "Something went wrong.", st.result.error));
+      return result(st.result, t);
     }
-    asked.textContent = st.text;
     clock.textContent = st.seconds + " s";
     if (st.progress) step.textContent = st.progress;
     // big folders go in parts and search reads documents: "part 2 of 4", "(40 of 120)" fill the bar
     const m = /(\d+) of (\d+)/.exec(st.progress || "");
     track.classList.toggle("indeterminate", !m);
-    fillBar.style.width = m ? Math.min(100, Math.max(4, 100 * (+m[1] - (/part/i.test(st.progress) ? 0.5 : 0)) / +m[2])) + "%" : "";
+    bar.style.width = m ? Math.min(100, Math.max(4, 100 * (+m[1] - (/part/i.test(st.progress) ? 0.5 : 0)) / +m[2])) + "%" : "";
     await pause(1000);
   }
 }
 function pause(ms) { return new Promise(r => setTimeout(r, ms)); }
 
-function result(r) {
-  const seconds = r.seconds.length ? "answered in " + r.seconds.reduce((a, b) => a + b, 0).toFixed(1) + " s" : "";
+function result(r, t) {
+  const seconds = took(r.seconds);
+  const unchanged = el("p", { class: "fx-caption" }, "Nothing on disk has changed.");
   if (r.kind === "ask") {
-    show(head("Which folder do you mean?", "Type it in the request box at the bottom, for example “organise downloads”."),
-      say("Assistant", r.text, r.folder, seconds));
-    input.select(); input.focus();
+    answer(t, seconds, infoBar("note", null, r.text),
+      el("p", { class: "fx-caption" }, "Type your answer in the box below, for example “organise downloads”."));
+    input.focus();
     return;
   }
-  if (r.kind === "refuse") return show(head("I won’t do that", "Nothing on disk has changed."), say("Assistant", r.text, r.folder, seconds), newRequest());
-  if (r.kind === "error") return show(head("No usable answer this time", "Nothing was touched. Ask again."),
-    r.text ? say("Assistant", r.text, r.folder, seconds) : null, newRequest());
-  if (r.kind === "explain" && r.question) return show(head("Here’s what I found", null), say("Answer", r.text, r.folder, seconds), newRequest());
-  if (r.kind === "explain") return show(head("Here’s what’s in " + lastPart(r.folder), "Nothing on disk has changed."),
-    say("Assistant", r.text, r.folder, seconds), newRequest());
-  if (r.kind === "search") return searchView(r, seconds);
-  if (r.kind === "cleanup") return cleanupView(r, seconds);
-  if (!r.steps.length && !r.blocked.length) return show(head("No changes to make", "Nothing on disk has changed."),
-    r.text ? say("Assistant", r.text, r.folder, seconds) : null, newRequest());
-  planView(r, seconds);
+  if (r.kind === "refuse") return answer(t, seconds, infoBar("critical", "I won’t do that.", r.text), unchanged);
+  if (r.kind === "error") return answer(t, seconds, infoBar("caution", "No usable answer this time.", "Nothing was touched. Ask again."),
+    r.text ? card(el("div", { class: "fx-text" }, paragraphs(r.text))) : null);
+  if (r.kind === "explain") return answer(t, seconds, card(el("div", { class: "fx-text" }, paragraphs(r.text))), r.question ? null : unchanged);
+  if (r.kind === "search") return searchReply(r, t, seconds);
+  if (r.kind === "cleanup") return cleanupReply(r, t, seconds);
+  if (!r.steps.length && !r.blocked.length) return answer(t, seconds, infoBar("note", "No changes to make.", "Nothing on disk has changed."),
+    r.text ? card(el("div", { class: "fx-text" }, paragraphs(r.text))) : null);
+  planReply(r, t, seconds);
 }
 
-// ---- the main screen: the folder now on the left, and how it will look after the plan on the right
-function planView(r, seconds) {
+// The model's own words: "X has 164 files. I went through them in 5 parts of up to 40 files." then "Part 1: ..." per part.
+function noticed(text) {
+  const lead = [], parts = [];
+  for (const b of (text || "").split(/\n\s*\n/).map(x => x.trim()).filter(Boolean)) {
+    const m = /^Part (\d+):\s*([\s\S]*)$/.exec(b);
+    if (m) parts.push(m[2]);
+    else if (parts.length) parts[parts.length - 1] += "\n\n" + b;
+    else lead.push(b);
+  }
+  // "Archive has 164 files; 52 of them are PDFs. I went through them in 2 parts of up to 40 files."
+  const all = lead.join(" "), per = +(/parts of up to (\d+) files/.exec(all) || [])[1];
+  const total = +(/; (\d+) of them are/.exec(all) || / has (\d+) files/.exec(all) || [])[1];
+  const label = k => per && total ? "Files " + (k * per + 1) + " to " + Math.min((k + 1) * per, total) : "Part " + (k + 1);
+  return { lead: lead.join(" "), parts: parts.map((p, k) => [label(k), p]) };
+}
+// A card that opens: a header row with a tick box and a chevron, and rows below it.
+function expander({ ic, title, desc, box, open, onToggle, body }) {
+  const chev = el("button", { class: "fx-chev", type: "button", "aria-expanded": open ? "true" : "false",
+    "aria-label": (open ? "Hide " : "Show ") + title, onclick: onToggle }, glyph("chevD", 16));
+  return el("div", { class: "fx-card fx-exp" },
+    el("div", { class: "fx-exp-head" }, ic, el("div", { class: "fx-tx" }, el("span", { class: "fx-t" }, title), desc ? el("span", { class: "fx-d" }, desc) : null), box, chev),
+    open ? el("div", { class: "fx-exp-body" }, body()) : null);
+}
+function notesCard(st, text, key = "notes") {
+  const n = noticed(text);
+  if (!n.lead && !n.parts.length) return null;
+  const open = st.opened.has(key) !== (!n.parts.length && (text || "").length < 320);  // short notes start open
+  const toggle = () => { st.opened.has(key) ? st.opened.delete(key) : st.opened.add(key); st.draw(); };
+  return expander({ ic: glyph("info", 20), title: n.parts.length ? "What I noticed in each part" : "What I noticed",
+    desc: n.parts.length ? n.lead : "The assistant’s own notes on these files", box: null, open, onToggle: toggle,
+    body: () => n.parts.length
+      ? el("ol", { class: "fx-parts" }, n.parts.map(([label, p], k) => el("li", {}, el("span", { class: "num" }, String(k + 1)),
+          el("div", {}, el("span", { class: "fx-d", style: "color:var(--text3)" }, label), el("p", {}, p)))))
+      : el("div", { class: "fx-text", style: "padding-left:52px;color:var(--text2)" }, paragraphs(n.lead)) });
+}
+
+// ---- a plan: what it does, the folder after it, what goes to the Recycle Bin, then Apply
+function planReply(r, t, seconds) {
   const where = r.folder, here = lastPart(where) || where;
   const ent = r.here || { files: [], folders: [], exists: true };
   const items = r.steps.map(s => ({ i: s.i, name: s.name, label: s.file, bin: s.action === "delete", toDir: s.to_dir,
     as: s.new_name !== s.name ? s.new_name : null, out: s.action !== "delete" && s.to_dir == null ? s.target : null,
-    fromHere: s.from_here, why: s.reason, on: true }));
+    fromHere: s.from_here, why: s.reason, copyOf: s.copy_of || null, on: true }));
   const kept = r.blocked.map(b => ({ name: lastPart(b.file), label: b.file, kept: b.why }));
-  const st = { done: null, open: null, select: null, nowInfo: null };
+  const st = { done: null, gone: false, view: "after", open: null, opened: new Set(), all: new Set(), note: null, draw };
   const shown = f => f.as || f.name;
   const key = n => n.toLowerCase();  // Windows file names ignore case
+  const top = f => f.toDir.split("/")[0];
+
+  // where every planned file ends up, ticked or not, so an unticked folder can be ticked again
+  const existing = new Map(ent.folders.map(d => [key(d), { name: d, isNew: false, items: [] }]));
+  const fresh = [], loose = [], binned = [], out = [];
+  for (const f of items) {
+    if (f.bin) binned.push(f);
+    else if (f.out != null) out.push(f);
+    else if (!f.toDir) loose.push(f);  // renamed in place, or (picked files) moved into this folder
+    else {
+      let d = existing.get(key(top(f))) || fresh.find(x => key(x.name) === key(top(f)));
+      if (!d) fresh.push(d = { name: top(f), isNew: true, items: [] });
+      d.items.push(f);
+    }
+  }
+  fresh.sort((a, b) => b.items.length - a.items.length || a.name.localeCompare(b.name));
+  const folders = [...fresh, ...[...existing.values()].filter(d => d.items.length)];
+  // the Recycle Bin, grouped: exact copies (found by code), downloads that never finished, installers, the rest
+  const GROUPS = [
+    ["copies", f => f.copyOf, "copy", n => plural(n, "exact copy", "exact copies") +
+      (binned.filter(f => f.copyOf).every(f => kindOf(f.name) === "image") ? (n === 1 ? " of a photo" : " of photos") : ""),
+      () => "Each one is an exact copy of a file you keep", f => "copy of " + f.copyOf],
+    ["unfinished", f => /^(tmp|crdownload|part|partial|download|opdownload)$/.test(extOf(f.name)), "download",
+      n => plural(n, "download that never finished", "downloads that never finished"), list => names(list.map(f => f.name)), f => f.why],
+    ["installers", f => ["exe", "msi", "msix"].includes(extOf(f.name)), "app", n => plural(n, "installer"),
+      list => names(list.map(f => f.name)), f => f.why],
+    ["other", () => true, "bin", n => plural(n, binned.length > n ? "other file" : "file"), () => "The assistant’s reason is next to each one", f => f.why]];
+  const groups = [];
+  for (const f of binned) {
+    const g = GROUPS.find(([, test]) => test(f));
+    let x = groups.find(y => y.g === g);
+    if (!x) groups.push(x = { g, items: [] });
+    x.items.push(f);
+  }
+  groups.sort((a, b) => GROUPS.indexOf(a.g) - GROUPS.indexOf(b.g));
   const planned = new Set([...items.filter(f => f.fromHere).map(f => key(f.name)), ...kept.map(k => key(k.name))]);
   const others = ent.files.filter(n => !planned.has(key(n)));
-
-  // the After window is worked out from the ticks, never asked of the model again
-  function after() {
-    const gone = new Set(items.filter(f => f.on && f.fromHere).map(f => key(f.name)));
-    const existing = new Map(ent.folders.map(d => [key(d), { name: d, isNew: false, items: [] }]));
-    const fresh = [], loose = [], bin = [], out = [];
-    for (const f of items) {
-      if (!f.on) continue;
-      if (f.bin) bin.push(f);
-      else if (f.out != null) out.push(f);
-      else if (!f.toDir) loose.push(f);  // renamed in place, or (picked files) moved into this folder
-      else {
-        const top = f.toDir.split("/")[0];
-        let d = existing.get(key(top)) || fresh.find(x => key(x.name) === key(top));
-        if (!d) fresh.push(d = { name: top, isNew: true, items: [] });
-        d.items.push(f);
-      }
+  // the most common reason in a folder says what goes in it; else its first file names
+  function describe(list) {
+    const count = new Map();
+    for (const f of list) { const w = (f.why || "").trim().replace(/\.$/, ""); if (w) count.set(lower1(w), (count.get(lower1(w)) || 0) + 1); }
+    const [best, n] = [...count.entries()].sort((a, b) => b[1] - a[1])[0] || ["", 0];
+    return list.length > 1 && n * 2 >= list.length ? upper1(best) : names(list.map(shown));
+  }
+  function stayKinds(list) {
+    const k = new Map();
+    for (const n of list) {
+      const kind = /^screenshot/i.test(n) ? "screenshot" : { image: "photo", pdf: "PDF", app: "installer", text: "text file" }[kindOf(n)] || "document";
+      k.set(kind, (k.get(kind) || 0) + 1);
     }
-    const byName = new Map(items.filter(f => f.fromHere).map(f => [key(f.name), f]));
-    const keptBy = new Map(kept.map(k => [key(k.name), k]));
-    const stay = ent.files.filter(n => !gone.has(key(n))).map(n => ({ name: n, f: byName.get(key(n)), k: keptBy.get(key(n)) }));
-    stay.sort((a, b) => (!!(b.f || b.k) - !!(a.f || a.k)));  // the ones the plan is about first
-    return { folders: [...fresh, ...existing.values()], fresh, loose, stay, bin, out };
+    const top2 = [...k.entries()].sort((a, b) => b[1] - a[1]);
+    const shownKinds = top2.slice(0, 2).map(([w, n]) => plural(n, w));
+    const rest = top2.slice(2).reduce((a, [, n]) => a + n, 0);
+    return shownKinds.concat(rest ? [plural(rest, "other")] : []).join(", ");
   }
 
-  // Now window: one row per file in the plan, the ones the safety rules kept, then the rest of the folder
-  const now = el("section", { class: "fv-win now" });
-  const all = el("input", { type: "checkbox", class: "fa-check", "aria-label": "Select all" });
-  const list = el("ul", { class: "fv-list" });
-  const nowStatus = el("div", { class: "fv-status" });
-  for (const f of items) {
-    const box = el("input", { type: "checkbox", class: "fa-check", "aria-label": (f.bin ? "Delete " : "Change ") + f.label });
-    box.checked = true;
-    box.addEventListener("change", () => {
-      f.on = box.checked;
-      st.select = f.on ? (f.toDir ? "d:" + f.toDir.split("/")[0] : f.bin || f.out != null ? null : "f:" + shown(f)) : "f:" + f.name;
-      st.open = null;
-      draw();
-    });
-    f.box = box;
-    f.to = el("span", { class: "to" });
-    f.row = el("label", { class: "fv-row", title: f.why || "" }, box, icon(f.label, 22), el("span", { class: "nm" }, f.label), f.to);
-    f.row.addEventListener("click", () => { st.nowInfo = f; drawNowStatus(); });
-    list.append(el("li", {}, f.row));
-  }
-  for (const k of kept) {
-    const row = el("div", { class: "fv-row kept", title: "Stays: " + k.kept }, el("span", { class: "spacer" }), icon(k.label, 22),
-      el("span", { class: "nm" }, k.label), el("span", { class: "to" }, "stays"));
-    row.addEventListener("click", () => { st.nowInfo = k; drawNowStatus(); });
-    list.append(el("li", {}, row));
-  }
-  const room = Math.max(0, 40 - items.length - kept.length);
-  for (const n of others.slice(0, room)) {
-    list.append(el("li", {}, el("div", { class: "fv-row kept" }, el("span", { class: "spacer" }), icon(n, 22),
-      el("span", { class: "nm" }, n), el("span", { class: "to" }, "stays"))));
-  }
-  if (others.length > room) list.append(el("li", { class: "fv-more" }, plural(others.length - room, "other file") + " stay as they are."));
-  all.checked = true;
-  all.addEventListener("change", () => { for (const f of items) f.on = all.checked; st.select = st.open = null; draw(); });
-  now.append(
-    el("div", { class: "fv-bar" }, items.length ? all : null, el("span", { class: "which" }, "Now"),
-      el("span", { class: "fa-muted where", title: where }, r.picked ? "the files you picked" : where), el("span", { class: "grow" }),
-      el("span", { class: "fa-small fa-muted" }, plural(items.length + kept.length + (r.picked ? 0 : others.length), "item"))),
-    list, nowStatus);
-
-  function drawNowStatus() {
-    const x = st.nowInfo;
-    if (x && x.kept) fill(nowStatus, el("b", {}, x.label), " · stays: " + x.kept);
-    else if (x) fill(nowStatus, el("b", {}, x.label), " · " + (x.on ? destination(x) + (x.why ? " · " + x.why : "") : "stays: you unticked it"));
-    else if (kept.length) fill(nowStatus, plural(kept.length, "change") + " blocked by the safety rules. Click a file to see why.");
-    else fill(nowStatus, items.length ? "Untick a file to leave it where it is. Click it to see why." : "");
-  }
-  function destination(f) {
-    if (f.bin) return "to the Recycle Bin";
-    if (f.out != null) return "moves to " + f.out;
-    if (!f.toDir) return f.as ? "renamed to " + f.as : "moves to " + where;
-    return "moves to " + f.toDir.replaceAll("/", " › ") + (f.as ? ", renamed to " + f.as : "");
-  }
-
-  // After window
-  const win = el("section", { class: "fv-win after" });
-  const bar = el("div", { class: "fv-bar" }), body = el("div", { class: "fv-body" }), status = el("div", { class: "fv-status" });
-  win.append(bar, body, status);
-  const cols = el("div", { class: "fv-cols" }, now, el("div", { class: "fv-arrow", "aria-hidden": "true" }, "→"), win);
-
-  const title = el("h1", { class: "fa-title" }), sub = el("p", { class: "fa-small fa-muted" });
-  const words = r.text && !r.picked ? say("What the assistant says", r.text, null, seconds) : null;
-  const note = el("div", { class: "fv-note", role: "alert" });
-  const caution = el("div", { class: "fv-note", role: "status" });
-  const actions = el("div");
-  show(el("div", { class: "fv-head" }, title, sub), words, caution, cols, note, actions);
-
-  const tiles = new Map();  // key -> [tile, status words]
-  function select(k) {
-    st.select = k;
-    for (const [tk, [t]] of tiles) t.classList.toggle("sel", tk === k);
-    const found = tiles.get(k);
-    if (found) fill(status, found[1]);
-    else fill(status, st.open ? "Click a file to see why it is here." : "Double-click a folder to look inside. Click anything to see why.");
-  }
-  function tile(k, kind, name, label, words, onOpen) {
-    const t = el("button", { class: "fv-tile", type: "button", title: name }, icon(kind, 56), el("span", { class: "nm" }, name), label);
-    t.addEventListener("click", () => select(k));
-    if (onOpen) {
-      t.addEventListener("dblclick", onOpen);
-      t.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); onOpen(); } });
-    }
-    tiles.set(k, [t, words]);
-    return t;
-  }
-  const pill = (cls, text) => el("span", { class: "fa-pill " + cls }, text);
-  const small = text => el("span", { class: "sub" }, text);
-  const b = text => el("b", {}, text);
-  const goTo = folder => () => { st.open = folder; st.select = null; draw(); };
+  t.onRetire = () => { if (!st.done && !st.gone) { st.gone = "retired"; draw(); } };
 
   function draw() {
-    const a = after(), on = items.filter(f => f.on), n = on.length;
-    const opened = st.open ? a.folders.find(d => d.name === st.open && d.items.length) : null;
-    if (!opened) st.open = null;
-
-    // Now list: where each file goes
-    for (const f of items) {
-      f.box.checked = f.on;
-      f.row.classList.toggle("off", !f.on);
-      if (!f.on) fill(f.to, "stays");
-      else if (f.bin) fill(f.to, "→ ", el("span", { class: "fa-del" }, "Recycle Bin"));
-      else if (f.out != null) fill(f.to, "→ " + lastPart(f.out.replace(/[\\/][^\\/]*$/, "")) + (f.as ? ", renamed" : ""));
-      else if (!f.toDir) fill(f.to, f.as ? "renamed" : "→ " + here);
-      else fill(f.to, "→ " + f.toDir.replaceAll("/", " › ") + (f.as ? ", renamed" : ""));
-    }
-    all.checked = n === items.length;
-    all.indeterminate = n > 0 && n < items.length;
-    drawNowStatus();
-
-    // heading
-    if (st.done) {
-      title.textContent = "Done. This is " + here + " now.";
-      sub.textContent = a.bin.length ? "Deleted files are in the Recycle Bin. Undo puts everything back, deleted files too." : "Undo puts everything back.";
-    } else {
-      const tidy = items.some(f => f.toDir || f.as);
-      title.textContent = !items.length ? "No changes to make" : "Here’s " + here + " after " + (tidy && !r.picked ? "tidying" : "the change");
-      const before = ent.files.length + ent.folders.length;
-      const become = [a.folders.length ? plural(a.folders.length, "folder") : "", plural(a.loose.length + a.stay.length, "file")];
-      sub.textContent = !items.length ? "The safety rules stopped every change the assistant planned. Nothing on disk has changed."
-        : r.picked ? r.text + " Nothing has changed yet."
-        : (ent.folders.length ? plural(before, "item") : plural(before, "loose file")) + " become " + become.filter(Boolean).join(" and ") +
-          ". Nothing has changed yet.";
-    }
-    cols.classList.toggle("done", !!st.done);
-    if (words) words.hidden = !!st.done;
-    const deletes = a.bin.length;
-    fill(caution, !st.done && deletes >= 10 ? [el("b", { class: "fa-del" }, plural(deletes, "file") + " will go to the Recycle Bin."),
-      " Check the list before you apply. Untick anything you want to keep."] : null);
-
-    // After: path bar
-    const back = el("button", { class: "fv-back", type: "button", "aria-label": "Back", onclick: goTo(null) }, "‹");
-    back.disabled = !opened;
-    const count = opened ? opened.items.length : a.folders.length + a.loose.length + a.stay.length;
-    fill(bar, back, st.done ? null : el("span", { class: "which" }, "After"),
-      el("div", { class: "fv-crumbs" }, el("button", { type: "button", onclick: goTo(null) }, here),
-        opened ? [el("span", { class: "sep" }, "›"), el("span", {}, opened.name)] : null),
-      el("span", { class: "grow" }), el("span", { class: "fa-small fa-muted" }, plural(count, "item")));
-
-    // After: tiles. New folders first, then the files that stay, then the Recycle Bin line.
-    tiles.clear();
-    const grid = el("div", { class: "fv-grid" });
-    if (opened) {
-      for (const f of opened.items) {
-        const deeper = f.toDir.split("/").slice(1).join(" › ");
-        grid.append(tile("f:" + f.i, f.name, shown(f), f.as ? pill("renamed", "Renamed") : deeper ? small("in " + deeper) : null,
-          [b(shown(f)), (f.as ? " · was " + f.name : " · from " + (f.fromHere ? here : lastPart(f.label.replace(/[\\/][^\\/]*$/, "")) || here)) +
-            (f.why ? " · " + f.why : "")]));
-      }
-    } else {
-      for (const d of a.folders) {
-        const names = d.items.map(shown).join(", ");
-        grid.append(tile("d:" + d.name, "folder", d.name,
-          d.isNew ? pill("new", "New") : d.items.length ? small("+" + plural(d.items.length, "file")) : null,
-          [b(d.name), d.isNew ? " · new folder · " + names : d.items.length ? " · gets " + names : " · already here, nothing moves in"],
-          d.items.length ? goTo(d.name) : null));
-      }
-      for (const f of a.loose) {
-        grid.append(tile("f:" + shown(f), f.name, shown(f), f.as ? pill("renamed", "Renamed") : st.done ? null : small("moves here"),
-          [b(shown(f)), (f.as ? " · was " + f.name : " · from " + (lastPart(f.label.replace(/[\\/][^\\/]*$/, "")) || "elsewhere")) +
-            (f.why ? " · " + f.why : "")]));
-      }
-      let plain = 0;
-      for (const s of a.stay) {
-        if (!s.f && !s.k && ++plain > 60) continue;  // a big folder: the untouched rest is counted below
-        const why = s.k ? "stays: " + s.k.kept : s.f ? "stays: you unticked it" : "stays as it is";
-        grid.append(tile("f:" + s.name, s.name, s.name, !st.done && (s.f || s.k) ? small("stays") : null, [b(s.name), " · " + why]));
-      }
-      if (plain > 60) grid.append(el("div", { class: "fv-empty", style: "grid-column:1/-1;padding:4px 6px" },
-        "and " + plural(plain - 60, "more file") + " that stay as they are"));
-    }
-    const lines = [];
-    if (!opened && a.out.length) {
-      const dests = [...new Set(a.out.map(f => f.out.replace(/[\\/][^\\/]*$/, "")))];
-      lines.push(el("div", { class: "fv-bin" }, icon("folder", 22),
-        el("span", {}, el("b", {}, (st.done ? "Moved to " : "Moving to ") + dests.join(", ") + ": "),
-          a.out.map(f => shown(f) + (f.why ? " (" + lower1(f.why) + ")" : "")).join(", "))));
-    }
-    if (!opened && a.bin.length) {
-      lines.push(el("div", { class: "fv-bin" }, icon("bin", 22),
-        el("span", {}, el("span", { class: "fa-del" }, st.done ? "In the Recycle Bin: " : "Going to the Recycle Bin: "),
-          a.bin.map(f => f.label + (f.why ? " (" + lower1(f.why) + ")" : "")).join(", "))));
-    }
-    fill(body, grid.children.length ? grid : el("div", { class: "fv-empty" }, "Nothing here."), lines);
-    select(st.select);
-
-    // actions
-    if (st.done) {
-      const d = st.done;
-      actions.className = "fv-done";
-      fill(actions,
-        el("span", { class: "grow" }, plural(d.moved + d.recycled, "change") + " applied to " + d.folder + ".",
-          el("span", { class: "log", title: d.log }, "Undo log: " + d.log)),
-        el("button", { class: "fa-btn", type: "button", onclick: undo }, "Undo"),
-        el("button", { class: "fa-btn", type: "button", onclick: () => { home(); input.select(); input.focus(); } }, "New request"));
-      return;
-    }
-    actions.className = "fv-actions";
+    const focusKey = document.activeElement && t.reply.contains(document.activeElement) ? document.activeElement.dataset.k : null;
+    const on = items.filter(f => f.on), n = on.length, done = st.done;
+    const gone = new Set(on.filter(f => f.fromHere).map(f => key(f.name)));
+    const stay = ent.files.filter(x => !gone.has(key(x)));
     const into = on.filter(f => !f.bin && f.out == null && f.toDir);
-    const used = new Set(into.map(f => key(f.toDir.split("/")[0])));
-    const allNew = [...used].every(u => a.fresh.some(d => key(d.name) === u));
-    const parts = [];
-    if (into.length) parts.push(plural(into.length, "file") + " into " + plural(used.size, allNew ? "new folder" : "folder"));
-    const arriving = on.filter(f => !f.bin && f.out == null && !f.toDir && !f.fromHere).length;
-    if (arriving) parts.push(plural(arriving, "file") + " into " + here);
-    if (a.out.length) parts.push(a.out.length + " moved out of " + here);
-    const renamed = on.filter(f => f.as).length;
-    if (renamed) parts.push(renamed + " renamed");
-    if (a.bin.length) parts.push(a.bin.length + " to the Recycle Bin");
-    const applyBtn = el("button", { class: "fa-btn primary", type: "button", onclick: apply }, n ? "Apply " + plural(n, "change") : "Nothing selected");
-    applyBtn.disabled = !n;
-    fill(actions,
-      el("span", { class: "grow" }, el("b", {}, parts.join(" · ") || "Nothing selected"), n ? ". You can undo." : null),
-      el("button", { class: "fa-btn", type: "button", onclick: () => { if (!busy) home(); } }, "Cancel"), applyBtn);
+    const used = new Set(into.map(f => key(top(f))));
+    const allNew = [...used].every(u => fresh.some(d => key(d.name) === u));
+    const arriving = on.filter(f => !f.bin && f.out == null && !f.toDir && !f.fromHere);
+    const renamed = on.filter(f => f.as && !f.toDir && f.out == null && f.fromHere);
+    const outOn = on.filter(f => f.out != null), binOn = on.filter(f => f.bin);
+    const locked = !!(done || st.gone);
 
-    async function apply() {
-      if (busy) return;
-      setBusy(true);
-      applyBtn.disabled = true; applyBtn.textContent = "Applying…";
-      fill(note);
-      try {
-        const x = await api("/api/apply", { selected: items.filter(f => f.on).map(f => f.i) });
-        if (x.error) fill(note, el("b", {}, "Not applied. "), x.error, x.busy ? " Nothing on disk has changed." : null);
-        else { st.done = x; st.open = st.select = null; }
-      } catch (e) {
-        fill(note, el("b", {}, "The app is not answering. "), e.message);
-      }
-      setBusy(false);
-      draw();
-      window.scrollTo(0, 0);
+    // what the plan does, in one sentence and in bars
+    const parts = [];
+    if (into.length) parts.push((allNew ? "sort " : "move ") + plural(into.length, "file") + " into " + plural(used.size, allNew ? "new folder" : "folder"));
+    if (arriving.length) parts.push("move " + plural(arriving.length, "file") + " into " + here);
+    if (renamed.length) parts.push("rename " + plural(renamed.length, "file"));
+    if (outOn.length) parts.push("move " + plural(outOn.length, "file") + " out of " + here);
+    if (binOn.length) parts.push("send " + binOn.length + (parts.length ? "" : binOn.length === 1 ? " file" : " files") + " to the Recycle Bin");
+    let title, sub;
+    if (done) {
+      title = "Done. " + plural(done.moved + done.recycled, "change") + " applied to " + done.folder + ".";
+      sub = done.recycled ? "Deleted files are in the Recycle Bin. Undo puts everything back, deleted files too." : "Undo puts everything back.";
+    } else if (!items.length) {
+      title = "The safety rules stopped every change I planned.";
+      sub = "Nothing on disk has changed.";
+    } else {
+      title = n ? (r.picked ? upper1(parts.join(" and ").replace(/ files? /, m => m + "you picked ")) + "." : "I’d " + andList(parts) + ".")
+                : "Nothing is ticked, so nothing would change.";
+      sub = (!r.picked && ent.exists && stay.length && n ? "The other " + stay.length + " stay in " + here + ". " : "") +
+            "Nothing changes until you apply, and Undo puts it all back.";
     }
+    const total = r.picked ? items.length : Math.max(ent.files.length, items.length + kept.length, 1);
+    const usage = (cls, ic, label, count) => count ? el("div", { class: "fx-usage " + cls }, glyph(ic, 20), el("span", {}, label),
+      el("span", { class: "n" }, plural(count, "file")), el("span"),
+      el("span", { class: "fx-bar" }, el("i", { style: "width:" + Math.max(1, 100 * count / total).toFixed(1) + "%" }))) : null;
+    const hero = card(el("div", { class: "fx-hero" },
+      el("div", { class: "top" }, el("div", { class: "fx-heroicon" }, icon("folder", 56),
+        el("span", { class: "badge" + (done ? " ok" : "") }, glyph(done ? "check" : "sort", 13))),
+        el("div", { class: "fx-tx" }, el("h2", {}, title), el("p", {}, sub))),
+      usage("", "move", (done ? "Moved into " : "Move into ") + (allNew ? plural(used.size, "new folder") : "folders"), into.length),
+      usage("", "move", (done ? "Moved into " : "Move into ") + here, arriving.length),
+      usage("", "rename", done ? "Renamed" : "Rename", renamed.length),
+      usage("", "out", (done ? "Moved out of " : "Move out of ") + here, outOn.length),
+      usage("bin", "bin", done ? "Went to the Recycle Bin" : "Go to the Recycle Bin", binOn.length),
+      !r.picked && ent.exists ? usage("stay", "keep", done ? "Stayed where they were" : "Stay where they are", stay.length) : null));
+
+    // the folder after the plan, as tiles; or the folder now, as a list
+    const seg = done || !items.length ? null : el("div", { class: "fx-seg", role: "group", "aria-label": "Show " + here },
+      ["after", "now"].map(v => el("button", { type: "button", "aria-pressed": st.view === v ? "true" : "false",
+        onclick: () => { st.view = v; st.open = null; draw(); } }, v === "after" ? "After" : "Now")));
+    const view = st.view === "now" && !done ? nowList(stay) : afterTiles(stay, locked);
+
+    // the Recycle Bin, grouped
+    let binSec = null;
+    const binShown = done ? groups.map(x => ({ ...x, items: x.items.filter(f => f.on) })).filter(x => x.items.length) : groups;
+    if (binShown.length) {
+      binSec = [sec("To the Recycle Bin", el("span", { class: "n" }, plural(binOn.length, "file"))),
+        el("div", { class: "fx-stack" },
+          !done && binOn.length >= 10 ? infoBar("caution", binOn.length + " files go to the Recycle Bin.", "Untick any you want to keep. Undo brings them back.") : null,
+          binShown.map(x => {
+            const [id, , ic, titleOf, descOf, noteOf] = x.g;
+            const onN = x.items.filter(f => f.on).length;
+            const box = locked ? null : checkbox("Delete the " + titleOf(x.items.length), onN === x.items.length ? true : onN ? null : false,
+              v => { x.items.forEach(f => { f.on = v; }); draw(); });
+            if (box) box.dataset.k = "g:" + id;
+            return expander({ ic: glyph(ic, 20), title: titleOf(x.items.length), desc: descOf(x.items), box,
+              open: !st.opened.has("g:" + id), onToggle: () => { st.opened.has("g:" + id) ? st.opened.delete("g:" + id) : st.opened.add("g:" + id); draw(); },
+              body: () => fileRows(x.items, noteOf, "g:" + id, locked) });
+          }))];
+    }
+
+    // files that leave the folder, and the ones the safety rules kept
+    const outSec = out.length ? [sec("Moves out of " + here), card(el("div", { class: "fx-exp-body", style: "border-top:0;background:none" },
+      fileRows(done ? out.filter(f => f.on) : out, f => "to " + parentOf(f.out), "out", locked)))] : null;
+    const keptSec = kept.length ? [sec("Held back by the safety rules", el("span", { class: "n" }, plural(kept.length, "file"))),
+      el("div", { class: "fx-stack" }, infoBar("note", null, "These changes were planned, but the safety rules stopped them. The files stay where they are."),
+        card(el("ul", { class: "fx-list" }, kept.map(k => el("li", { class: "fx-li", title: k.kept }, icon(k.label, 22),
+          el("span", { class: "nm" }, k.label), el("span", { class: "to" }, k.kept))))))] : null;
+
+    // Apply, or what happened to the plan
+    let end;
+    if (done) {
+      end = infoBar("success", "Done.", plural(done.moved + done.recycled, "change") + " applied. Undo log: " + done.log,
+        button("Undo", undo, "", "undo"));
+    } else if (st.gone === "cancelled") {
+      end = infoBar("note", "You cancelled this plan.", "Nothing on disk has changed.");
+    } else if (st.gone === "retired") {
+      end = infoBar("note", "Not applied.", "You sent a new request, so this plan was put aside. Nothing on disk has changed.");
+    } else {
+      const applyBtn = button(n ? "Apply " + plural(n, "change") : "Nothing selected", apply, "accent", n ? "check" : null);
+      applyBtn.disabled = !n || busy;
+      applyBtn.dataset.k = "apply";
+      end = card(el("div", { class: "fx-row wrap" }, glyph("check", 20),
+        el("div", { class: "fx-tx" }, el("span", { class: "fx-t" }, n + " of " + plural(items.length, "change") + " selected"),
+          el("span", { class: "fx-d" }, "Nothing changes until you apply. Undo puts everything back.")),
+        el("div", { class: "fx-acts" }, button("Cancel", () => { st.gone = "cancelled"; draw(); input.focus(); }), applyBtn)));
+    }
+    const notes = r.picked ? null : notesCard(st, r.text);
+
+    answer(t, seconds, hero,
+      items.length ? [sec(done ? here + " now" : here + " after you apply", seg), view] : null,
+      binSec, outSec, keptSec,
+      sec(done ? "What happened" : st.gone ? "The plan" : "Before you apply"),
+      el("div", { class: "fx-stack" }, st.note, notes, end));
+    if (focusKey) { const again = t.reply.querySelector('[data-k="' + CSS.escape(focusKey) + '"]'); if (again) again.focus(); }
+  }
+
+  // one row per file, five at a time until "Show all"
+  function fileRows(list, noteOf, groupKey, locked) {
+    const all = st.all.has(groupKey), cut = all ? list : list.slice(0, 5);
+    const rows = cut.map(f => {
+      const box = locked ? null : checkbox((f.bin ? "Delete " : "Change ") + f.label, f.on, v => { f.on = v; draw(); });
+      if (box) box.dataset.k = "f:" + f.i;
+      const note = f.on ? noteOf(f) : "stays: you unticked it";
+      return el("div", { class: "fx-file" + (f.on ? "" : " off"), title: f.why || "" }, icon(f.label, 20),
+        el("span", { class: "nm" }, f.label), note ? el("span", { class: "note" }, note) : null, box);
+    });
+    if (list.length > cut.length) rows.push(el("div", { class: "fx-more" },
+      el("button", { class: "fx-link", type: "button", onclick: () => { st.all.add(groupKey); draw(); } }, "Show all " + list.length)));
+    return rows;
+  }
+
+  function afterTiles(stay, locked) {
+    const done = st.done, tiles = [];
+    for (const d of folders) {
+      const onN = d.items.filter(f => f.on).length;
+      if (done && !onN) continue;
+      const btn = el("button", { type: "button", "aria-expanded": st.open === d.name ? "true" : "false",
+        onclick: () => { st.open = st.open === d.name ? null : d.name; draw(); } }, icon("folder", 32),
+        el("span", { class: "fx-tx" }, el("span", { class: "nm" }, el("b", {}, d.name), el("span", { class: "c" }, String(onN || d.items.length))),
+          el("span", { class: "fx-d" }, !onN ? "Won’t be made: you unticked it" : d.isNew ? describe(d.items) : "Already here, gets " + plural(onN, "file"))));
+      btn.dataset.k = "d:" + d.name;
+      const box = locked ? null : checkbox((d.isNew ? "Make the folder " : "Move files into ") + d.name, onN === d.items.length ? true : onN ? null : false,
+        v => { d.items.forEach(f => { f.on = v; }); draw(); });
+      if (box) box.dataset.k = "db:" + d.name;
+      tiles.push(el("div", { class: "fx-tile" + (st.open === d.name ? " sel" : "") + (onN ? "" : " off") }, btn, box));
+    }
+    for (const f of loose) {
+      if (done && !f.on) continue;
+      const box = locked ? null : checkbox((f.as ? "Rename " : "Move ") + f.label, f.on, v => { f.on = v; draw(); });
+      if (box) box.dataset.k = "f:" + f.i;
+      tiles.push(el("div", { class: "fx-tile" + (f.on ? "" : " off"), title: f.why || "" },
+        el("button", { type: "button", disabled: true }, icon(shown(f), 32),
+          el("span", { class: "fx-tx" }, el("span", { class: "nm" }, el("b", {}, shown(f))),
+            el("span", { class: "fx-d" }, !f.on ? "Stays as it is: you unticked it" : f.as ? "Renamed from " + f.name
+              : "Moves here from " + (lastPart(parentOf(f.label)) || "elsewhere")))), box));
+    }
+    if (!r.picked && ent.exists && stay.length) {
+      const b = el("button", { type: "button", disabled: !!done, onclick: () => { st.view = "now"; draw(); } }, glyph("files", 28),
+        el("span", { class: "fx-tx" }, el("span", { class: "nm" }, el("b", {}, "Stay in " + here), el("span", { class: "c" }, String(stay.length))),
+          el("span", { class: "fx-d" }, stayKinds(stay))));
+      tiles.push(el("div", { class: "fx-tile stay" }, b, done ? null : glyph("chevR", 16)));
+    }
+    const opened = folders.find(d => d.name === st.open);
+    return [el("div", { class: "fx-tiles" }, tiles),
+      opened ? el("div", { class: "fx-card fx-exp", style: "margin-top:8px" },
+        el("div", { class: "fx-exp-head", style: "min-height:56px" }, icon("folder", 20),
+          el("div", { class: "fx-tx" }, el("span", { class: "fx-t" }, opened.name + (opened.isNew ? ", a new folder" : "")),
+            el("span", { class: "fx-d" }, plural(opened.items.length, "file") + (opened.isNew ? "" : " move into it"))),
+          el("button", { class: "fx-chev", type: "button", "aria-expanded": "true", "aria-label": "Close " + opened.name,
+            onclick: () => { st.open = null; draw(); } }, glyph("x", 16))),
+        el("div", { class: "fx-exp-body" }, fileRows(opened.items, f => {
+          const deeper = f.toDir.split("/").slice(1).join(" › ");
+          return [f.as ? "as " + f.as : "", deeper ? "in " + deeper : "", f.why].filter(Boolean).join(" · ");
+        }, "d:" + opened.name, !!(st.done || st.gone)))) : null];
+  }
+
+  function nowList(stay) {
+    const rows = [];
+    const dest = f => !f.on ? "stays" : f.bin ? el("span", { class: "del" }, "Recycle Bin") : f.out != null ? "to " + lastPart(parentOf(f.out))
+      : !f.toDir ? (f.as ? "renamed to " + f.as : "into " + here) : "into " + f.toDir.replaceAll("/", " › ") + (f.as ? ", renamed" : "");
+    for (const f of items) {
+      const box = checkbox((f.bin ? "Delete " : "Change ") + f.label, f.on, v => { f.on = v; draw(); });
+      box.dataset.k = "n:" + f.i;
+      rows.push(el("li", {}, el("label", { class: "fx-li" + (f.on ? "" : " off"), title: f.why || "" }, box, icon(f.label, 22),
+        el("span", { class: "nm" }, f.label), el("span", { class: "to" }, dest(f)))));
+    }
+    for (const k of kept) rows.push(el("li", {}, el("div", { class: "fx-li", title: k.kept }, el("span", { class: "spacer" }), icon(k.label, 22),
+      el("span", { class: "nm" }, k.label), el("span", { class: "to" }, "stays: " + k.kept))));
+    const room = Math.max(0, 40 - items.length - kept.length);
+    for (const x of others.slice(0, room)) rows.push(el("li", {}, el("div", { class: "fx-li" }, el("span", { class: "spacer" }), icon(x, 22),
+      el("span", { class: "nm" }, x), el("span", { class: "to" }, "stays"))));
+    const allBox = checkbox("Select all", items.every(f => f.on) ? true : items.some(f => f.on) ? null : false,
+      v => { items.forEach(f => { f.on = v; }); draw(); });
+    allBox.dataset.k = "n:all";
+    return card(el("div", { class: "fx-listhead" }, allBox, el("b", {}, here + " now"), el("span", { class: "fx-tx" }),
+      el("span", { class: "fx-d" }, plural(items.length + kept.length + (r.picked ? 0 : others.length), "item"))),
+      el("ul", { class: "fx-list" }, rows),
+      others.length > room ? el("div", { class: "fx-listmore" }, plural(others.length - room, "other file") + " stay as they are.") : null);
+  }
+
+  async function apply() {
+    if (busy || st.done || st.gone) return;
+    setBusy(true);
+    st.note = null;
+    const btn = t.reply.querySelector('[data-k="apply"]');
+    if (btn) { btn.disabled = true; btn.textContent = "Applying…"; }
+    try {
+      const x = await api("/api/apply", { selected: items.filter(f => f.on).map(f => f.i) });
+      if (x.error) st.note = infoBar("critical", "Not applied.", x.error + (x.busy ? " Nothing on disk has changed." : ""));
+      else { st.done = x; st.open = null; st.view = "after"; }
+    } catch (e) {
+      st.note = notAnswering(e);
+    }
+    setBusy(false);
+    draw();
   }
   draw();
 }
 
 // ---- search results: tick files, then delete them or move them (with the same preview first)
-function searchView(r, seconds) {
-  if (!r.matches.length) return show(head("Nothing found", "Try other words, or name the folder: “find notes in downloads”."),
-    r.text ? say("Assistant", r.text, r.folder, seconds) : null, newRequest());
+function searchReply(r, t, seconds) {
+  if (!r.matches.length) return answer(t, seconds, infoBar("note", "Nothing found.", "Try other words, or name the folder: “find notes in downloads”."),
+    r.text ? card(el("div", { class: "fx-text" }, paragraphs(r.text))) : null);
   const on = new Set(), boxes = [];
-  const note = el("div", { class: "fv-note", role: "alert" });
-  const count = el("span", { class: "fa-small fa-muted" });
-  const all = el("input", { type: "checkbox", class: "fa-check", "aria-label": "Select all" });
-  const summary = el("span", { class: "grow" });
-  const delBtn = el("button", { class: "fa-btn", type: "button" }, "Delete");
-  const moveBtn = el("button", { class: "fa-btn", type: "button" }, "Move to");
-  const target = el("input", { type: "text", class: "fa-input", placeholder: "a folder, e.g. Documents/CVs", "aria-label": "Folder to move to" });
+  const note = el("div");
+  const count = el("span", { class: "fx-d" });
+  const all = el("input", { type: "checkbox", class: "fx-cb", "aria-label": "Select all" });
+  const summary = el("span", { class: "fx-d" });
+  const delBtn = button("Delete", () => act("delete"), "", "bin");
+  const moveBtn = button("Move to", () => act("move"), "", "move");
+  const target = el("input", { type: "text", class: "fx-input", style: "flex:0 1 240px", placeholder: "A folder, like Documents/CVs", "aria-label": "Folder to move to" });
   const update = () => {
     count.textContent = on.size + " of " + r.matches.length + " selected";
     delBtn.disabled = moveBtn.disabled = !on.size;
-    delBtn.textContent = on.size ? "Delete " + plural(on.size, "file") : "Delete";
+    fill(delBtn, glyph("bin"), on.size ? "Delete " + plural(on.size, "file") : "Delete");
     all.checked = on.size === r.matches.length;
     all.indeterminate = on.size > 0 && on.size < r.matches.length;
-    fill(summary, on.size ? [el("b", {}, plural(on.size, "file") + " ticked"), ". You’ll see the folder before anything changes."]
-                          : "Tick files to delete them or move them to another folder.");
+    summary.textContent = on.size ? "You’ll see the plan before anything changes." : "Tick files to delete them or move them to another folder.";
   };
   all.addEventListener("change", () => {
     for (const [box, i] of boxes) { box.checked = all.checked; all.checked ? on.add(i) : on.delete(i); }
     update();
   });
   const rows = r.matches.map(m => {
-    const box = el("input", { type: "checkbox", class: "fa-check", "aria-label": "Pick " + m.name,
+    const box = el("input", { type: "checkbox", class: "fx-cb", "aria-label": "Pick " + m.name,
       onchange: e => { e.target.checked ? on.add(m.i) : on.delete(m.i); update(); } });
     boxes.push([box, m.i]);
-    const open = el("button", { class: "fa-link", type: "button", onclick: e => {
+    const open = el("button", { class: "fx-link", type: "button", onclick: e => {
       e.preventDefault();
-      api("/api/open", { i: m.i }).then(x => fill(note, x.error ? [el("b", {}, "Couldn’t open the folder. "), x.error] : null))
-        .catch(e => fill(note, el("b", {}, "The app is not answering. "), e.message));
+      api("/api/open", { i: m.i }).then(x => fill(note, x.error ? infoBar("critical", "Couldn’t open the folder.", x.error) : null))
+        .catch(e => fill(note, notAnswering(e)));
     } }, "Show in folder");
-    return el("li", {}, el("label", { class: "fv-row fv-res" }, box, icon(m.name, 22),
+    return el("li", {}, el("label", { class: "fx-li top" }, box, icon(m.name, 22),
       el("span", { class: "body" }, el("span", { class: "nm" }, m.name),
         el("span", { class: "meta" }, [m.where, size(m.size_kb), m.modified, m.why].filter(Boolean).join(" · ")),
         m.snippet ? el("span", { class: "snippet" }, m.snippet) : null),
       open));
   });
-  const act = async (action) => {
+  async function act(action) {
     if (busy) return;
     setBusy(true);
     fill(note);
     try {
       const x = await api("/api/act", { selected: [...on], action, to: target.value });
-      if (x.error) fill(note, el("b", {}, "Nothing prepared. "), x.error);
-      else result(x);
+      if (x.error) fill(note, infoBar("critical", "Nothing prepared.", x.error));
+      else {
+        setBusy(false);
+        return result(x, newTurn(action === "delete" ? "Delete the " + plural(on.size, "file") + " I ticked"
+                                                     : "Move the " + plural(on.size, "file") + " I ticked to " + target.value.trim()));
+      }
     } catch (e) {
-      fill(note, el("b", {}, "The app is not answering. "), e.message);
+      fill(note, notAnswering(e));
     }
     setBusy(false);
-  };
-  delBtn.addEventListener("click", () => act("delete"));
-  moveBtn.addEventListener("click", () => act("move"));
+  }
   target.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); act("move"); } });
   update();
-  show(head("Files found", r.text || plural(r.matches.length, "file") + " match."),
-    el("section", { class: "fv-win" },
-      el("div", { class: "fv-bar" }, all, el("span", { class: "which" }, "Results"),
-        r.folder ? el("span", { class: "fa-muted where", title: r.folder }, r.folder) : null, el("span", { class: "grow" }), count),
-      el("ul", { class: "fv-list" }, rows),
-      el("div", { class: "fv-status" }, seconds ? "Found " + seconds.replace("answered ", "") + ". Show in folder opens it in File Explorer."
-                                                : "Show in folder opens it in File Explorer.")),
+  answer(t, seconds,
+    infoBar("note", plural(r.matches.length, "file") + " found.", r.text || ""),
+    card(el("div", { class: "fx-listhead" }, all, el("b", {}, "Results"),
+      r.folder ? el("span", { class: "fx-d", title: r.folder }, r.folder) : null, el("span", { class: "fx-tx" }), count),
+      el("ul", { class: "fx-list" }, rows)),
     note,
-    el("div", { class: "fv-actions" }, summary, delBtn, target, moveBtn));
+    card(el("div", { class: "fx-row wrap" }, glyph("files", 20), el("div", { class: "fx-tx" },
+      el("span", { class: "fx-t" }, "With the ticked files"), summary), el("div", { class: "fx-acts" }, delBtn, target, moveBtn))));
 }
 
-// ---- leftovers of uninstalled apps: one row per app folder, in sections by what the model said it is
-function cleanupView(r, seconds) {
-  if (!r.steps.length && !r.blocked.length) return show(head("No leftovers found", "Nothing on disk has changed."),
-    say("Assistant", r.text, "", seconds), newRequest());
+// ---- leftovers of uninstalled apps: one row per app folder, in groups by what the model said it is
+function cleanupReply(r, t, seconds) {
+  if (!r.steps.length && !r.blocked.length) return answer(t, seconds, infoBar("note", "No leftovers found.", "Nothing on disk has changed."),
+    r.text ? card(el("div", { class: "fx-text" }, paragraphs(r.text))) : null);
   const days = r.quarantine_days;
   const on = new Set(r.steps.filter(s => s.checked).map(s => s.i));
-  const note = el("div", { class: "fv-note", role: "alert" });
-  const actions = el("div", { class: "fv-actions" });
+  const st = { done: null, gone: false, note: null, opened: new Set(), draw };
   const ago = d => d === 0 ? "changed today" : d === 1 ? "changed yesterday" : d < 60 ? "changed " + d + " days ago" :
     d < 730 ? "changed " + Math.round(d / 30) + " months ago" : "changed " + Math.round(d / 365) + " years ago";
-  const boxes = [];
-  const top = head("Leftovers of uninstalled apps", "Nothing on disk has changed yet.");
-  const row = s => {
-    const box = el("input", { type: "checkbox", class: "fa-check", "aria-label": "Clean up " + s.folder,
-      onchange: e => { e.target.checked ? on.add(s.i) : on.delete(s.i); update(); } });
-    box.checked = on.has(s.i);
-    boxes.push(box);
-    return el("li", {}, el("label", { class: "fv-row fv-res" }, box, icon("folder", 22),
-      el("span", { class: "body" }, el("span", { class: "nm", title: s.folder }, s.folder),
-        el("span", { class: "meta" }, [s.app, size(s.size_kb), ago(s.last_change_days), s.reason].filter(Boolean).join(" · ")),
-        s.look ? el("span", { class: "fv-look" }, "Look first: " + s.look) : null)));
-  };
-  const SECTIONS = [["leftover", "Leftovers of apps that are gone: the whole folder goes"],
-                    ["cache", "Caches of installed apps: emptied, the folder stays and fills again when needed"],
-                    ["ask", "Check these yourself: unticked"]];
-  const lists = [];
-  for (const [v, title] of SECTIONS) {
-    const rows = r.steps.filter(s => s.verdict === v);
-    if (rows.length) lists.push(el("div", { class: "fv-sec" }, title), el("ul", { class: "fv-list", style: "max-height:none" }, rows.map(row)));
-  }
-  if (r.blocked.length) lists.push(el("div", { class: "fv-sec" }, "Held back by the safety rules"),
-    el("ul", { class: "fv-list", style: "max-height:none" }, r.blocked.map(b => el("li", {},
-      el("div", { class: "fv-row fv-res kept" }, el("span", { class: "spacer" }), icon("folder", 22),
-        el("span", { class: "body" }, el("span", { class: "nm", title: b.file }, b.file),
-          el("span", { class: "meta" }, [b.app, "stays: " + b.why].filter(Boolean).join(" · "))))))));
-  function update(done) {
-    if (done) {
-      actions.className = "fv-done";
-      boxes.forEach(b => { b.disabled = true; });
-      top.querySelector("p").textContent = "Cleaned up. Undo puts the folders back for " + days + " days.";
-      const failed = done.failed.length ? " " + plural(done.failed.length, "folder") + " couldn’t be moved: " +
-        done.failed.map(f => f.folder + " (" + f.why + ")").join(", ") + "." : "";
-      const emptyBtn = el("button", { class: "fa-btn", type: "button" }, "Empty now");
-      let sure = false;
-      emptyBtn.addEventListener("click", async () => {
-        if (busy) return;
-        if (!sure) { sure = true; emptyBtn.textContent = "Delete for good? Click again"; return; }
-        setBusy(true);
-        try {
-          const x = await api("/api/empty");
-          fill(note, x.error ? [el("b", {}, "Not emptied. "), x.error] : [el("b", {}, "Deleted for good: "), size(x.freed_mb * 1024) + ". Undo can’t bring these folders back now."]);
-          emptyBtn.disabled = true;
-        } catch (e) { fill(note, el("b", {}, "The app is not answering. "), e.message); }
-        setBusy(false);
-      });
-      return fill(actions,
-        el("span", { class: "grow" }, el("b", {}, plural(done.moved, "folder") + " (" + size(done.freed_kb) + ") moved to the quarantine."),
-          " They are deleted for good in " + days + " days. Until then Undo puts them back." + failed,
-          el("span", { class: "log", title: done.log }, "Undo log: " + done.log)),
-        el("button", { class: "fa-btn", type: "button", onclick: undo }, "Undo"), emptyBtn,
-        el("button", { class: "fa-btn", type: "button", onclick: () => { home(); input.select(); input.focus(); } }, "New request"));
-    }
+  const SECTIONS = [["leftover", "Leftovers of apps that are gone", "The whole folder goes"],
+                    ["cache", "Caches of installed apps", "Emptied; the folder stays and fills again when needed"],
+                    ["ask", "Check these yourself", "Unticked: tick one only if you know it’s safe"]];
+  t.onRetire = () => { if (!st.done && !st.gone) { st.gone = "retired"; draw(); } };
+  function draw() {
+    const locked = !!(st.done || st.gone);
     const picked = r.steps.filter(s => on.has(s.i));
     const kb = picked.reduce((a, s) => a + s.size_kb, 0);
-    const applyBtn = el("button", { class: "fa-btn primary", type: "button", onclick: apply },
-      picked.length ? "Clean up " + plural(picked.length, "folder") : "Nothing selected");
-    applyBtn.disabled = !picked.length;
-    fill(actions,
-      el("span", { class: "grow" }, picked.length ? [el("b", {}, plural(picked.length, "folder") + " ticked, " + size(kb)),
-        ". They go to a quarantine for " + days + " days first. You can undo."] : "Tick the folders to clean up."),
-      el("button", { class: "fa-btn", type: "button", onclick: () => { if (!busy) home(); } }, "Cancel"), applyBtn);
-    async function apply() {
-      if (busy) return;
-      setBusy(true);
-      applyBtn.disabled = true; applyBtn.textContent = "Moving…";
-      fill(note);
-      try {
-        const x = await api("/api/apply", { selected: [...on] });
-        if (x.error) fill(note, el("b", {}, "Not applied. "), x.error);
-        else { setBusy(false); return update(x); }
-      } catch (e) {
-        fill(note, el("b", {}, "The app is not answering. "), e.message);
-      }
-      setBusy(false);
-      update();
+    const count = v => r.steps.filter(s => s.verdict === v).length, go = count("leftover") + count("cache"), ask = count("ask");
+    const kinds = [count("leftover") ? plural(count("leftover"), "leftover") + " of apps that are gone" : "",
+                   count("cache") ? plural(count("cache"), "cache") + " of installed apps" : ""].filter(Boolean);
+    const hero = card(el("div", { class: "fx-hero", style: "padding-bottom:16px" }, el("div", { class: "top", style: "padding-bottom:0" },
+      el("div", { class: "fx-heroicon", style: "display:grid;place-items:center;border-radius:8px;background:var(--accent-subtle);color:var(--accent)" }, glyph("app", 30)),
+      el("div", { class: "fx-tx" },
+        el("h2", {}, st.done ? "Done. " + plural(st.done.moved, "folder") + " (" + size(st.done.freed_kb) + ") moved to the quarantine."
+          : go ? "I found " + plural(go, "app folder") + " that can go" + (ask ? ", and " + ask + " to check yourself." : ".")
+          : "I found " + plural(ask, "app folder") + " for you to check."),
+        el("p", {}, st.done ? "They are deleted for good in " + days + " days. Until then Undo puts them back."
+          : (kinds.length ? upper1(andList(kinds)) + ". " : "") + "Ticked folders wait in a quarantine for " + days +
+            " days first, so Undo can put them back.")))));
+    const secs = [];
+    for (const [v, title, desc] of SECTIONS) {
+      const list = r.steps.filter(s => s.verdict === v);
+      if (!list.length) continue;
+      secs.push(sec(title, el("span", { class: "n" }, plural(list.length, "folder"))),
+        card(el("div", { class: "fx-listhead" }, el("span", { class: "fx-d" }, desc)), el("ul", { class: "fx-list" }, list.map(s => {
+          const box = el("input", { type: "checkbox", class: "fx-cb", "aria-label": "Clean up " + s.folder, "data-k": "c:" + s.i,
+            onchange: e => { e.target.checked ? on.add(s.i) : on.delete(s.i); draw(); } });
+          box.checked = on.has(s.i);
+          box.disabled = locked;
+          return el("li", {}, el("label", { class: "fx-li top" }, box, icon("folder", 22),
+            el("span", { class: "body" }, el("span", { class: "nm", title: s.folder }, s.folder),
+              el("span", { class: "meta" }, [s.app, size(s.size_kb), ago(s.last_change_days), s.reason].filter(Boolean).join(" · ")),
+              s.look ? el("span", { class: "look" }, "Look first: " + s.look) : null)));
+        }))));
     }
+    if (r.blocked.length) secs.push(sec("Held back by the safety rules", el("span", { class: "n" }, plural(r.blocked.length, "folder"))),
+      card(el("ul", { class: "fx-list" }, r.blocked.map(b => el("li", {}, el("div", { class: "fx-li top" }, el("span", { class: "spacer" }), icon("folder", 22),
+        el("span", { class: "body" }, el("span", { class: "nm", title: b.file }, b.file),
+          el("span", { class: "meta" }, [b.app, "stays: " + b.why].filter(Boolean).join(" · ")))))))));
+    let end;
+    if (st.done) {
+      const d = st.done;
+      const failed = d.failed.length ? " " + plural(d.failed.length, "folder") + " couldn’t be moved: " + d.failed.map(f => f.folder + " (" + f.why + ")").join(", ") + "." : "";
+      end = infoBar("success", "Cleaned up.", "Undo puts the folders back for " + days + " days." + failed + " Undo log: " + d.log, button("Undo", undo, "", "undo"));
+    } else if (st.gone === "cancelled") {
+      end = infoBar("note", "You cancelled this cleanup.", "Nothing on disk has changed.");
+    } else if (st.gone === "retired") {
+      end = infoBar("note", "Not applied.", "You sent a new request, so this cleanup was put aside. Nothing on disk has changed.");
+    } else {
+      const applyBtn = button(picked.length ? "Clean up " + plural(picked.length, "folder") : "Nothing selected", apply, "accent", picked.length ? "check" : null);
+      applyBtn.disabled = !picked.length || busy;
+      applyBtn.dataset.k = "apply";
+      end = card(el("div", { class: "fx-row wrap" }, glyph("lock", 20),
+        el("div", { class: "fx-tx" }, el("span", { class: "fx-t" }, picked.length ? plural(picked.length, "folder") + " ticked, " + size(kb) : "Tick the folders to clean up"),
+          el("span", { class: "fx-d" }, "They go to a quarantine in your home folder (.local-assistant) for " + days + " days first. You can undo.")),
+        el("div", { class: "fx-acts" }, button("Cancel", () => { st.gone = "cancelled"; draw(); }), applyBtn)));
+    }
+    const focusKey = document.activeElement && t.reply.contains(document.activeElement) ? document.activeElement.dataset.k : null;
+    answer(t, seconds, hero, secs, sec(st.done ? "What happened" : "Before you clean up"),
+      el("div", { class: "fx-stack" }, st.note, r.text ? expander({ ic: glyph("info", 20), title: "What I looked at",
+        desc: (/^[^.]*\./.exec(r.text) || [r.text])[0], box: null, open: st.opened.has("notes"),
+        onToggle: () => { st.opened.has("notes") ? st.opened.delete("notes") : st.opened.add("notes"); draw(); },
+        body: () => el("div", { class: "fx-text", style: "padding-left:52px;color:var(--text2)" }, paragraphs(r.text)) }) : null, end));
+    if (focusKey) { const again = t.reply.querySelector('[data-k="' + CSS.escape(focusKey) + '"]'); if (again) again.focus(); }
   }
-  update();
-  show(top, say("Assistant", r.text, "", seconds),
-    el("section", { class: "fv-win" }, el("div", { class: "fv-bar" }, el("span", { class: "which" }, "App folders")), lists,
-      el("div", { class: "fv-status" }, "Ticked folders are moved to a quarantine in your home folder (.local-assistant), not deleted.")),
-    note, actions);
+  async function apply() {
+    if (busy || st.done || st.gone) return;
+    setBusy(true);
+    st.note = null;
+    const btn = t.reply.querySelector('[data-k="apply"]');
+    if (btn) { btn.disabled = true; btn.textContent = "Moving…"; }
+    try {
+      const x = await api("/api/apply", { selected: [...on] });
+      if (x.error) st.note = infoBar("critical", "Not applied.", x.error);
+      else st.done = x;
+    } catch (e) {
+      st.note = notAnswering(e);
+    }
+    setBusy(false);
+    draw();
+  }
+  draw();
 }
 
 async function undo() {
-  if (busy) return;
+  if (busy || stopped) return;
+  const t = newTurn("Undo last run");
   setBusy(true);
   let r;
   try {
     r = await api("/api/undo");
   } catch (e) {
     setBusy(false);
-    return notAnswering(e);
+    return answer(t, "", notAnswering(e));
   }
   setBusy(false);
-  if (r.busy) return follow("Undo has to wait: " + lower1(r.error));
-  show(head(r.error ? "Undo failed" : r.message === "Nothing to undo." ? "Nothing to undo" : "Undone",
-            r.error || (r.message === "Nothing to undo." ? "No run of this app is left to undo." : r.message)), newRequest());
+  if (r.busy) return follow("Undo has to wait: " + lower1(r.error), t);
+  const nothing = r.message === "Nothing to undo.";
+  answer(t, "", r.error ? infoBar("critical", "Undo failed.", r.error)
+    : nothing ? infoBar("note", "Nothing to undo.", "No run of this app is left to undo.") : infoBar("success", "Undone.", r.message));
 }
 
-// the Light/Dark button: shows the mode it switches to, and is remembered for next time
+// the theme button: shows the mode it switches to, and is remembered for next time
 const themeBtn = document.getElementById("theme");
-const THEME_ICONS = {  // fixed markup: a moon for dark, a sun for light
-  dark: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
-  light: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>'
-};
 function drawThemeButton() {
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-  const svg = document.createElementNS(SVG, "svg");
-  for (const [k, v] of Object.entries({ viewBox: "0 0 24 24", width: 16, height: 16, "aria-hidden": "true" })) svg.setAttribute(k, v);
-  svg.innerHTML = THEME_ICONS[next];
-  fill(themeBtn, svg, next === "dark" ? "Dark" : "Light");
+  fill(themeBtn, glyph(next === "dark" ? "moon" : "sun", 16));
   themeBtn.title = "Switch to " + next + " mode";
   themeBtn.setAttribute("aria-label", themeBtn.title);
 }
@@ -937,19 +1311,21 @@ input.addEventListener("keydown", recall);
 input.addEventListener("input", () => { back = -1; });
 undoBtn.addEventListener("click", undo);
 
+drawWho();
 api("/api/info").then(r => {
   info = r;
-  if (r.version !== 5) {  // the window is new but the app running in the background is not
+  if (r.version !== 6) {  // the window is new but the app running in the background is not
+    stopped = true;
     setBusy(true);
-    return show(head("Restart the app", "This window was updated, but the app that was already running is the old one. " +
-      "Close the black Folder Assistant window (or press Ctrl+C in it), then open Folder Assistant.bat again."));
+    return go(page);
   }
   document.getElementById("sandbox").hidden = !r.sandbox;
+  drawWho();
   if (r.status.running) follow();
-  else home();
+  else if (page === "assistant" && !turns.length) go("assistant");
   watchModel();
-}).catch(notAnswering);
-home();
+}).catch(e => fill(main, notAnswering(e)));
+go("assistant");
 input.focus();
 </script>
 </body>
