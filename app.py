@@ -20,12 +20,12 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from assistant import agent, executor, llm, safety, scanner
+from assistant import agent, executor, gpu, llm, safety, scanner
 
 PAGE = Path(__file__).resolve().parent / "assistant" / "app.html"
 FONTS = {name: PAGE.parent / "fonts" / name for name in ("figtree-latin.woff2", "figtree-latin-ext.woff2")}
 MAX_LISTED = 2000  # files of the folder sent to the page for the After window
-VERSION = 4        # the page checks it: an app started before an update serves the new page with old code
+VERSION = 5        # the page checks it: an app started before an update serves the new page with old code
 TOKEN = secrets.token_urlsafe(16)  # only the page this app served can call the API
 EXAMPLES = [
     ("check files in my downloads/new folder1 and tell me what those are then organise them",
@@ -52,6 +52,7 @@ class App:
     def info(self) -> dict:
         return {"version": VERSION, "model": llm.label(self.model), "backend": llm.BACKEND, "base": str(self.base),
                 "sandbox": self.base.name.lower() == "sandbox", "status": self.status(), "runtime": llm.status(),
+                "gpu": gpu.info(),
                 "examples": [{"text": t, "hint": h} for t, h in EXAMPLES],
                 "quarantine_mb": round(executor.quarantine_size() / 1048576, 1),
                 "quarantine_days": executor.QUARANTINE_DAYS}
@@ -301,9 +302,12 @@ def main():
             if not args.no_browser:
                 webbrowser.open(url)
             return
+    # settings that fit the graphics card: how many files the model sees at once, and its context
+    gpu.setup(llm.LLAMA_SERVER if llm.BACKEND == "llama-server" else None)
     app = App(Path(args.base).resolve(), args.model)
     server = ThreadingHTTPServer(("127.0.0.1", args.port), handler(app, args.port))
-    print(f"Model: {llm.label(args.model)}   Folders under: {app.base}\nOpen {url}   (Ctrl+C to quit)")
+    print(f"Model: {llm.label(args.model)}   Folders under: {app.base}\nGPU: {gpu.describe()}\n"
+          f"Open {url}   (Ctrl+C to quit)")
     # The model runs only while the app does: it starts now (nothing has to start with Windows) and stops on exit.
     threading.Thread(target=llm.start, daemon=True).start()
     # app folders removed by a leftover cleanup more than QUARANTINE_DAYS ago are deleted for good now

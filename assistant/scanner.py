@@ -7,7 +7,7 @@ from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 
-MAX_FILES = 40      # files per model request: more makes the prompt too long for a 4B model (bigger folders go in parts)
+MAX_FILES = 40      # files per model request (bigger folders go in parts); gpu.py makes it 80 on cards with 8 GB or more
 TEXT_CHARS = 160    # how much of each document's text the model sees
 
 FILE_TYPES = {
