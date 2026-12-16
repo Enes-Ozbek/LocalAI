@@ -2,6 +2,7 @@
 answers to bad input, with a scripted model."""
 
 import json
+import os
 import threading
 import time
 import urllib.error
@@ -37,6 +38,22 @@ def test_a_plan_says_where_each_file_ends_up_in_the_folder(base, model):
                      "SteamSetup.exe": (True, None, "SteamSetup.exe")}
 
 
+def test_a_delete_of_an_exact_copy_says_which_file_it_copies(base, model):
+    folder = base / "Downloads" / "New folder1"
+    original = folder / "Lecture_07.pdf"
+    copy = folder / "Lecture_07 (1).pdf"
+    copy.write_bytes(original.read_bytes())
+    t = original.stat().st_mtime + 86400  # a day newer than the original, so it is the copy
+    os.utime(copy, (t, t))
+    model(reply("inspect_folder", folder="Downloads/New folder1"),
+          reply("propose_changes", changes=[
+              {"file": "Lecture_07 (1).pdf", "action": "delete", "reason": "exact duplicate"},
+              {"file": "SteamSetup.exe", "action": "delete", "reason": "old installer"}]))
+    out = app_module.App(base, model=None).run("organise downloads/new folder1")
+    copy_of = {s["name"]: s.get("copy_of") for s in out["steps"]}
+    assert copy_of == {"Lecture_07 (1).pdf": "Lecture_07.pdf", "SteamSetup.exe": None}
+
+
 def test_a_move_to_another_folder_leaves_the_folder(base, model):
     model(reply("inspect_folder", folder="Downloads"),
           reply("propose_changes", changes=[{"file": "CV_Enes_2025.docx", "action": "move", "to_folder": "Documents",
@@ -52,10 +69,6 @@ def test_picked_search_results_move_into_the_folder_shown(base):
     plan = a.act([m["i"] for m in out["matches"] if m["name"].startswith("CV_Enes")], "move", "Documents/CVs")
     assert plan["picked"] and plan["here"] == {"files": [], "folders": [], "exists": False}
     assert {(s["from_here"], s["to_dir"]) for s in plan["steps"]} == {(False, "")}
-
-
-def test_the_font_files_are_there():
-    assert all(p.is_file() and p.stat().st_size > 1000 for p in app_module.FONTS.values())
 
 
 def test_a_request_runs_in_the_background_and_a_second_one_waits(base, model, monkeypatch):
@@ -115,9 +128,9 @@ def test_the_page_api_checks_the_token_and_answers_errors_as_json(base):
         with a.lock:  # a request is running: changes wait, the page can still ask how it is going
             assert post("/api/undo")[1]["busy"] and post("/api/apply")[1]["busy"]
             assert not post("/api/progress")[1]["running"]
-        with urllib.request.urlopen(url + "/fonts/figtree-latin.woff2") as r:
-            assert r.headers["Content-Type"] == "font/woff2"
-        for bad in ("/fonts/../app.py", "/fonts/OFL.txt", "/app.py"):
+        with urllib.request.urlopen(url + "/") as r:  # the page, with this launch's token in it
+            assert r.headers["Content-Type"].startswith("text/html") and app_module.TOKEN in r.read().decode("utf-8")
+        for bad in ("/fonts/figtree-latin.woff2", "/assistant/app.html", "/app.py"):
             try:
                 urllib.request.urlopen(url + bad)
                 raise AssertionError(bad)

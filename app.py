@@ -23,9 +23,8 @@ from pathlib import Path
 from assistant import agent, executor, gpu, llm, safety, scanner
 
 PAGE = Path(__file__).resolve().parent / "assistant" / "app.html"
-FONTS = {name: PAGE.parent / "fonts" / name for name in ("figtree-latin.woff2", "figtree-latin-ext.woff2")}
 MAX_LISTED = 2000  # files of the folder sent to the page for the After window
-VERSION = 5        # the page checks it: an app started before an update serves the new page with old code
+VERSION = 6        # the page checks it: an app started before an update serves the new page with old code
 TOKEN = secrets.token_urlsafe(16)  # only the page this app served can call the API
 EXAMPLES = [
     ("check files in my downloads/new folder1 and tell me what those are then organise them",
@@ -149,12 +148,25 @@ class App:
     def _result(self, r, by_path: bool = False) -> dict:
         if r.kind == "cleanup":
             return self._cleanup(r)
+        copies = self._copies(r) if r.kind == "proposal" and not by_path else {}
         return {"kind": r.kind, "text": r.text, "seconds": r.seconds, "question": bool(r.tools or r.by_code),
                 "folder": self._show(r.folder) if r.folder else "", "picked": by_path,
                 "here": self._contents(r.folder) if r.kind == "proposal" else None,
-                "steps": [self._step(i, s, r.folder, self.base if by_path else None) for i, s in enumerate(r.steps)],
+                "steps": [self._step(i, s, r.folder, self.base if by_path else None, copies)
+                          for i, s in enumerate(r.steps)],
                 "blocked": [{"file": b.get("file", ""), "action": b.get("action", ""), "why": b["blocked"]}
                             for b in r.blocked]}
+
+    @staticmethod
+    def _copies(r) -> dict:
+        """{path: name of the original} for the files the plan sends to the Recycle Bin that are exact copies of
+        a file that stays, so the page can group them as copies and say of what."""
+        gone = {Path(s["src"]) for s in r.steps if s["op"] == "recycle"}
+        if not gone or r.folder is None or not r.folder.is_dir():
+            return {}
+        names = {p.name.lower() for p in gone}
+        return {p: original for p, original in scanner.find_duplicates(scanner.files_in(r.folder)).items()
+                if p in gone and original.lower() not in names}
 
     @staticmethod
     def _cleanup(r) -> dict:
@@ -208,14 +220,16 @@ class App:
             return str(folder)
 
     @staticmethod
-    def _step(i: int, s: dict, folder: Path, base: Path = None) -> dict:
-        """base: show where each file comes from (search results come from many folders)."""
+    def _step(i: int, s: dict, folder: Path, base: Path = None, copies: dict = None) -> dict:
+        """base: show where each file comes from (search results come from many folders). copies: the exact
+        copies among the deletes, {path: name of the file it copies}."""
         src = Path(s["src"])
         name = str(src.relative_to(base)) if base and src.is_relative_to(base) else str(src) if base else src.name
         # for the After window: the file's own name, whether it is in the folder now, and where it ends up in it
         where = {"name": src.name, "from_here": src.parent == folder, "to_dir": None, "new_name": src.name}
         if s["op"] == "recycle":
-            return {"i": i, "action": "delete", "file": name, "target": "Recycle Bin", "reason": s["reason"]} | where
+            copy_of = {"copy_of": copies[src]} if copies and src in copies else {}
+            return {"i": i, "action": "delete", "file": name, "target": "Recycle Bin", "reason": s["reason"]} | where | copy_of
         dst = Path(s["dst"])
         if dst.parent.is_relative_to(folder):  # None: it leaves the folder
             where["to_dir"] = "" if dst.parent == folder else dst.parent.relative_to(folder).as_posix()
@@ -245,8 +259,6 @@ def handler(app: App, port: int):
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
-            if self.headers.get("Host") in hosts and self.path.startswith("/fonts/") and self.path[7:] in FONTS:
-                return self._send(200, FONTS[self.path[7:]].read_bytes(), "font/woff2", cache=True)
             if self.headers.get("Host") not in hosts or self.path != "/":
                 return self._send(404, b"Not found", "text/plain")
             page = PAGE.read_text(encoding="utf-8").replace("__TOKEN__", TOKEN)
@@ -274,11 +286,11 @@ def handler(app: App, port: int):
                     app.lock.release()
             self._send(200, json.dumps(out, ensure_ascii=False).encode("utf-8"), "application/json")
 
-        def _send(self, code, data, kind, cache=False):
+        def _send(self, code, data, kind):
             self.send_response(code)
             self.send_header("Content-Type", kind)
             self.send_header("Content-Length", str(len(data)))
-            self.send_header("Cache-Control", "max-age=86400" if cache else "no-store")
+            self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(data)
 

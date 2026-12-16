@@ -55,17 +55,23 @@ Without `--base`, folder names mean your real folders (C:\Users\you\Downloads an
 python app.py --base sandbox        # opens http://127.0.0.1:8765 in your browser
 ```
 
-The same assistant with a window: pick an example or type a request in the box at the bottom. A plan is shown like
-a folder window: on the left the folder now, one row per file with a checkbox and where it goes; on the right the
-folder after the plan, in big folder and file icons (new folders marked "New", renamed files "Renamed", deletes on
-one "Going to the Recycle Bin" line). Double-click a folder to look inside, click anything to see why. The right side
-is worked out from your ticks, so it changes the moment you untick a file. Nothing is written until you press Apply;
-then the page shows the folder as it is now, with Undo. "Undo last run" (top right) reverses the last applied
-changes, deleted files included (they come back out of the Recycle Bin, as long as it hasn't been emptied).
+The same assistant with a window, laid out like Windows 11 Settings: a pane on the left (the model and graphics
+card, a Find a file box, Assistant, Find files, Clean up apps, About) and the conversation on the right, with the
+request box along the bottom. Pick an example or type a request; Up and Down in the box bring back earlier ones.
+A plan comes back as an answer built from its steps, not as text: one line on what it does ("I'd sort 55 files into 8
+new folders and send 15 to the Recycle Bin"), bars for what moves, what goes and what stays, the folder after the
+plan with one tile per folder (Now shows the file list instead), the deletes in groups (exact copies, downloads that
+never finished, installers, the rest) and the model's own notes per part folded away under "What I noticed".
+Untick a folder, a group or a file and everything above it changes at once: the folder after the plan is worked out
+from your ticks, never asked of the model. Nothing is written until you press Apply; then the answer shows the folder
+as it is now, with Undo. "Undo last run" (top right) reverses the last applied changes, deleted files included (they
+come back out of the Recycle Bin, as long as it hasn't been emptied).
 A request runs in the app, not in the page: the page shows a progress bar and the time, and if you reload it or
-open a second window, it shows the request that is still running instead of starting another. Questions and search results get their own screens. The page is served on this PC only, only the page the
-app opened can use it, and nothing is loaded from the internet (the Figtree font is in `assistant/fonts`, SIL Open
-Font License). Light and dark follow Windows until you press the Light/Dark button at the top right, which is remembered. Press Ctrl+C in the terminal to quit.
+open a second window, it shows the request that is still running instead of starting another. Questions, search
+results and leftover cleanups get answers of their own in the same conversation. The page is served on this PC only,
+only the page the app opened can use it, and nothing is loaded from the internet (it uses Windows' own Segoe UI
+font). Light and dark follow Windows until you press the sun or moon button at the top right, which is remembered.
+Press Ctrl+C in the terminal to quit.
 Options as for `cli.py` (`--base`, `--model`), plus `--port` and `--no-browser`.
 
 Or double-click `Folder Assistant.bat`: it asks whether to use the test sandbox (Enter) or your real folders
@@ -149,7 +155,7 @@ small too. `set GPU_MEMORY_GB=8` (or `6`) picks the settings by hand.
 | `assistant/executor.py` | Preview, run (Recycle Bin for deletes), undo log in `~\.local-assistant\undo`; undo moves files back and restores deleted ones from the Recycle Bin (it reads the bin's `$I` entries; on Linux the trash's `.trashinfo` files). App folders of a leftover cleanup go to `~\.local-assistant\quarantine` instead |
 | `assistant/leftovers.py` | Leftovers of uninstalled apps: installed programs, one fact sheet per app folder, the model in parts of 25, the hard rules |
 | `cli.py` | Terminal chat |
-| `app.py`, `assistant/app.html`, `assistant/fonts/`, `Folder Assistant.bat` | The app window: a page on 127.0.0.1 for the same request, a before/after folder view, apply and undo; the .bat opens it with a double-click |
+| `app.py`, `assistant/app.html`, `Folder Assistant.bat` | The app window: a page on 127.0.0.1 for the same request, a conversation with plans you can tick, apply and undo; the .bat opens it with a double-click |
 | `make_sandbox.py` | Fake messy folders for testing |
 
 ## Building the training data
