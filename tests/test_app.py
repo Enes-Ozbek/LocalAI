@@ -102,7 +102,9 @@ def test_the_page_api_checks_the_token_and_answers_errors_as_json(base):
     try:
         assert post("/api/info", token=None)[0] == 403 and post("/api/info", token="wrong")[0] == 403
         assert post("/api/nothing")[0] == 403
-        assert post("/api/info")[1]["version"] == app_module.VERSION
+        info = post("/api/info")[1]
+        assert info["version"] == app_module.VERSION
+        assert info["gpu"]["setup"] == "6 GB" and info["gpu"]["files_per_part"] == 40  # shown on the home screen
         assert "can't read" in post("/api/run", b"not json")[1]["error"]
         assert post("/api/run", b'{"text": "  "}')[1] == {"error": "Type a request first."}
         assert post("/api/run", b'{"text": 5}')[1]["error"].startswith("AttributeError")

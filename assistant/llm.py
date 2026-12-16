@@ -52,8 +52,9 @@ _embed_off_until = 0.0  # after a failure, search goes on without meanings for a
 
 OPTIONS = {
     "temperature": 0,   # same input -> same answer; important for testing
-    "num_ctx": 8192,    # enough for the tools + a folder of up to 40 files
+    "num_ctx": 8192,    # enough for the tools + a folder of up to 40 files; gpu.py makes it longer on bigger cards
 }
+_context_checked = False  # whether the running llama-server's context was compared with the setup yet
 
 
 def chat(messages, model=None, tools=None, format=None, options=None):
@@ -113,9 +114,37 @@ def stop():
 
 def _ensure_server():
     """Starts llama-server with our GGUF on the GPU, unless one is already answering on SERVER. Starts it again if
-    it was closed since (for example in Task Manager)."""
+    it was closed since (for example in Task Manager). On a big card it starts with the longer context (gpu.py);
+    when that doesn't start, it starts again with the small setup's."""
+    global _context_checked
+    from . import gpu
+    try:
+        _ensure_once()
+    except RuntimeError:
+        if OPTIONS["num_ctx"] <= gpu.SMALL.context or _server is None or _server.poll() is None:
+            raise  # not about the context: llama-server is missing, or it is still loading after the wait
+        gpu.use(gpu.SMALL, reason=f"llama-server didn't start with {OPTIONS['num_ctx']:,} tokens of context")
+        _ensure_once()
+    if not _context_checked:
+        _context_checked = True
+        gpu.fit(_served_context())
+
+
+def _served_context() -> int:
+    """How much context the running llama-server has (one started before the app may have less), or 0."""
+    try:
+        with _opener().open(f"{SERVER}/props", timeout=5) as resp:
+            props = json.loads(resp.read())
+    except (OSError, ValueError):
+        return 0
+    n = (props.get("default_generation_settings") or {}).get("n_ctx") or props.get("n_ctx")
+    return n if isinstance(n, int) else 0
+
+
+def _ensure_once():
     def launch():
-        global _server
+        global _server, _context_checked
+        _context_checked = False
         for path in (LLAMA_SERVER, GGUF):
             if not path.exists():
                 raise RuntimeError(f"llama-server is not running at {SERVER} and can't be started: {path} not found")

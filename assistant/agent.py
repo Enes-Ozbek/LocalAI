@@ -35,7 +35,7 @@ ONLY_THESE = ("Error: the user only asked about {}. Leave the other files alone 
               "with the change the user asked for.")
 NO_PLAN = "(I couldn't put together a usable plan this time. Please ask again.)"
 RETRIES = 2  # extra model calls when the model asks first or sends a plan that can't be read
-MAX_PARTS = 10  # at most 400 files per request, about 10 minutes on a 6 GB card
+MAX_PARTS = 10  # at most 400 files per request on a 6 GB card (about 10 minutes), 800 with 8 GB or more
 DELETES = re.compile(r"\b(delete|remove|trash|erase|get rid of)\b", re.I)
 ASKING = re.compile(r"\?|\b(would you like|shall i|should i|do you want|please confirm|let me know|"
                     r"haven'?t specified|not sure which)\b", re.I)

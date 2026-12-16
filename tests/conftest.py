@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT / "dataset"))
 os.environ["LLM_BACKEND"] = "ollama"  # never start llama-server from a test
 
 import make_sandbox  # noqa: E402
-from assistant import agent, executor, llm, search  # noqa: E402
+from assistant import agent, executor, gpu, llm, search  # noqa: E402
 
 
 @pytest.hookimpl(tryfirst=True)
@@ -27,6 +27,15 @@ def pytest_configure(config):
     # Windows keeps temporary folders in AppData, which the safety rules protect, so the tests make theirs here
     if config.option.basetemp is None:
         config.option.basetemp = str(ROOT / ".pytest_tmp")
+
+
+@pytest.fixture(autouse=True)
+def small_gpu_setup():
+    """Every test starts with the 6 GB settings (40 files per part), whatever card the machine running it has."""
+    gpu.use(gpu.SMALL, reason="")
+    yield
+    gpu.use(gpu.SMALL, reason="")
+    gpu.active["gpu"] = None
 
 
 @pytest.fixture

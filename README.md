@@ -3,7 +3,7 @@
 Type a request like *"check files in my downloads/new folder1 and tell me what those are then organise them"*.
 The assistant looks at the folder, explains what the files are, and proposes moves, renames and deletes,
 with a reason for each one. Nothing changes until you confirm, deletes go to the Recycle Bin, and
-`undo` reverses the last run, and takes deleted files back out of the Recycle Bin. Folders of any size work (big ones go to the model 40 files at a time).
+`undo` reverses the last run, and takes deleted files back out of the Recycle Bin. Folders of any size work (big ones go to the model 40 files at a time, 80 on a card with 8 GB or more).
 Questions like *"how many files are there?"*, *"what's the biggest file in archive?"* or *"find my CV"* are
 answered by the model with read-only tools: it decides what to look at, code counts, sorts and searches exactly.
 It remembers the conversation, so *"and desktop?"* or *"organize it"* work as follow-ups. Everything runs on
@@ -128,6 +128,14 @@ the safety rules together. When the request names files, only those (and their c
 of file ("all .tmp files", "the photos", "pdfs older than a year", "screenshots from 2024", "videos bigger than
 1 GB", "files with IMG in the name"), only the files of that kind go (`filters.py`), so bulk jobs stay quick.
 At most 10 parts (400 files) per request.
+
+**Settings for your graphics card** (`gpu.py`). When the app opens it looks up how much memory the graphics card has
+(Windows' driver entry, which works for AMD, NVIDIA and Intel; otherwise `llama-server --list-devices`) and shows
+it on the home screen. Up to 6 GB, or when no card is found: parts of 40 files and 8,192 tokens of context, as
+before. 8 GB or more: parts of 80 files (50 app folders in a leftover cleanup) and 16,384 tokens, so a big folder
+needs half as many model calls. The model is the same 4B. If llama-server can't start with the longer context, the
+app starts it again with the small settings; a llama-server you started yourself with less context keeps the parts
+small too. `set GPU_MEMORY_GB=8` (or `6`) picks the settings by hand.
 
 | File | What it does |
 | --- | --- |

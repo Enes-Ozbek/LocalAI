@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from assistant import llm
+from assistant import gpu, llm, scanner
 
 FAKE = Path(__file__).resolve().parent / "fake_model_server.py"
 
@@ -36,6 +36,7 @@ def launched(tmp_path, monkeypatch):
     monkeypatch.setattr(llm, "BACKEND", "llama-server")
     monkeypatch.setattr(llm, "_server", None)
     monkeypatch.setattr(llm, "_ollama", None)
+    monkeypatch.setattr(llm, "_context_checked", False)
     monkeypatch.setattr(llm, "_state", {"loading": False, "ready": False, "error": ""})
     fakes = {str(tmp_path / "llama-server.exe"), str(tmp_path / "ollama.exe")}
     commands, real = [], subprocess.Popen
@@ -117,3 +118,36 @@ def test_a_model_server_that_exits_at_once_is_reported(launched, monkeypatch):
     monkeypatch.setenv("FAKE_SERVER_EXIT", "3")
     llm.start()
     assert "stopped (exit code 3)" in llm.status()["error"] and "llama-server.log" in llm.status()["error"]
+
+
+def test_a_big_card_starts_the_model_with_the_longer_context(launched):
+    gpu.use(gpu.LARGE)
+    llm.start()
+    cmd = launched[0]
+    assert cmd[cmd.index("-c") + 1] == "16384" and llm.status()["ready"]
+    assert gpu.active["setup"] == gpu.LARGE and scanner.MAX_FILES == 80
+
+
+def test_a_model_that_cant_start_with_the_longer_context_starts_with_the_small_one(launched, monkeypatch):
+    monkeypatch.setenv("FAKE_SERVER_MAX_CONTEXT", "8192")  # for example a card with less free memory than it says
+    gpu.use(gpu.LARGE)
+    llm.start()
+    assert [c[c.index("-c") + 1] for c in launched] == ["16384", "8192"] and llm.status()["ready"]
+    assert gpu.active["setup"] == gpu.SMALL and scanner.MAX_FILES == 40 and "16,384" in gpu.active["reason"]
+
+
+def test_a_server_already_running_with_less_context_keeps_the_parts_small(launched):
+    gpu.use(gpu.LARGE)
+    port = llm.SERVER.rsplit(":", 1)[1]
+    mine = subprocess.Popen([sys.executable, str(FAKE), "-c", "8192", "--port", port])  # started by hand
+    try:
+        for _ in range(100):
+            if llm._server_ready():
+                break
+            time.sleep(0.1)
+        llm.start()
+        assert launched == [] and gpu.active["setup"] == gpu.SMALL and scanner.MAX_FILES == 40
+        assert "8,192 tokens" in gpu.info()["reason"]
+    finally:
+        mine.kill()
+        mine.wait(10)
