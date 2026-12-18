@@ -126,22 +126,22 @@ def test_a_big_card_starts_the_model_with_the_longer_context(launched):
     gpu.use(gpu.LARGE)
     llm.start()
     cmd = launched[0]
-    assert cmd[cmd.index("-c") + 1] == "32768" and llm.status()["ready"]
+    assert cmd[cmd.index("-c") + 1] == "73728" and llm.status()["ready"]
     assert gpu.active["setup"] == gpu.LARGE and scanner.MAX_FILES == 80
 
 
 def test_a_model_that_cant_start_with_the_longer_context_starts_with_less(launched, monkeypatch):
-    monkeypatch.setenv("FAKE_SERVER_MAX_CONTEXT", "16384")  # for example a card with less free memory than it says
+    monkeypatch.setenv("FAKE_SERVER_MAX_CONTEXT", "24576")  # for example a card with less free memory than it says
     gpu.use(gpu.LARGE)
     llm.start()
-    assert [c[c.index("-c") + 1] for c in launched] == ["32768", "16384"] and llm.status()["ready"]
-    assert gpu.active["setup"] == gpu.SMALL and scanner.MAX_FILES == 40 and "32,768" in gpu.active["reason"]
+    assert [c[c.index("-c") + 1] for c in launched] == ["73728", "24576"] and llm.status()["ready"]
+    assert gpu.active["setup"] == gpu.SMALL and scanner.MAX_FILES == 40 and "73,728" in gpu.active["reason"]
 
 
-def test_a_6_gb_card_that_cant_hold_16k_falls_back_to_8k(launched, monkeypatch):
+def test_a_6_gb_card_that_cant_hold_more_falls_back_to_8k(launched, monkeypatch):
     monkeypatch.setenv("FAKE_SERVER_MAX_CONTEXT", "8192")
     llm.start()
-    assert [c[c.index("-c") + 1] for c in launched] == ["16384", "8192"] and llm.status()["ready"]
+    assert [c[c.index("-c") + 1] for c in launched] == ["24576", "16384", "8192"] and llm.status()["ready"]
     assert gpu.active["setup"] == gpu.SAFE and scanner.MAX_FILES == 40
 
 

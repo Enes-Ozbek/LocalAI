@@ -28,7 +28,7 @@ def card(monkeypatch):
 
 @pytest.mark.parametrize("memory, setup", [(None, gpu.SMALL), (0, gpu.SMALL), (2, gpu.SMALL), (4, gpu.SMALL),
                                            (5.98, gpu.SMALL), (7.98, gpu.LARGE), (8, gpu.LARGE),
-                                           (12, gpu.LARGE), (24, gpu.LARGE)])
+                                           (11, gpu.LARGE), (12, gpu.HUGE), (24, gpu.HUGE)])
 def test_the_setup_follows_the_memory(memory, setup):
     assert gpu.choose(memory) == setup
 
@@ -48,22 +48,22 @@ def test_registry_sizes_are_read_as_numbers_or_bytes():
 def test_a_6_gb_card_keeps_todays_settings(card):
     card(windows=[("AMD Radeon RX 5600 XT", 6425673728 / 1024 ** 3), ("Microsoft Remote Display Adapter", 0)])
     assert gpu.setup() == gpu.SMALL
-    assert scanner.MAX_FILES == 40 and leftovers.PART == 25 and llm.OPTIONS["num_ctx"] == 16384
-    assert gpu.describe() == "AMD Radeon RX 5600 XT, 6 GB: 40 files per part"
+    assert scanner.MAX_FILES == 40 and leftovers.PART == 25 and llm.OPTIONS["num_ctx"] == 24576
+    assert gpu.describe() == "AMD Radeon RX 5600 XT, 6 GB: 40 files per part, up to 2 at once"
 
 
 def test_a_bigger_card_gets_bigger_parts_and_more_context(card):
-    card(windows=[("Intel(R) UHD Graphics 770", 0.125), ("NVIDIA GeForce RTX 4070", 12)])
+    card(windows=[("Intel(R) UHD Graphics 770", 0.125), ("NVIDIA GeForce RTX 4060", 8)])
     assert gpu.setup() == gpu.LARGE
-    assert scanner.MAX_FILES == 80 and leftovers.PART == 50 and llm.OPTIONS["num_ctx"] == 32768
+    assert scanner.MAX_FILES == 80 and leftovers.PART == 50 and llm.OPTIONS["num_ctx"] == 73728
     d = gpu.info()
-    assert d["gpu"] == "NVIDIA GeForce RTX 4070" and d["memory_gb"] == 12 and d["source"] == "Windows"
-    assert d["setup"] == "8 GB+" and d["files_per_part"] == 80
+    assert d["gpu"] == "NVIDIA GeForce RTX 4060" and d["memory_gb"] == 8 and d["source"] == "Windows"
+    assert d["setup"] == "8 GB+" and d["files_per_part"] == 80 and d["max_parallel"] == 3
 
 
 def test_llama_cpp_is_asked_when_windows_says_nothing(card):
     card(llama=gpu.parse_devices(TWO_CARDS))
-    assert gpu.setup("llama-server.exe") == gpu.LARGE and gpu.info()["source"] == "llama.cpp"
+    assert gpu.setup("llama-server.exe") in (gpu.LARGE, gpu.HUGE) and gpu.info()["source"] == "llama.cpp"
     assert gpu.setup(None) == gpu.SMALL  # no llama-server to ask
 
 
@@ -85,7 +85,7 @@ def test_gpu_memory_gb_overrides_what_was_found(card, monkeypatch):
     card(windows=[("NVIDIA GeForce RTX 4090", 24)])
     assert gpu.setup() == gpu.SMALL
     monkeypatch.setenv("GPU_MEMORY_GB", "lots")  # not a number: ignored
-    assert gpu.setup() == gpu.LARGE
+    assert gpu.setup() == gpu.HUGE
 
 
 def test_a_bigger_card_sends_a_big_folder_in_fewer_parts(base, model):

@@ -12,10 +12,13 @@ model starts writing (it is still reading the prompt), and with Ollama, the lear
 
 One request runs at a time (app.py holds a lock), so this module keeps the running request's state itself: app.py
 calls begin() and end(), the agent calls plan() before each kind of step, llm.chat() calls call_begin() and
-call_end(), and the page gets elapsed and total seconds from status().
+call_end(), and the page gets elapsed and total seconds from status(). A step can be two parts of a big folder at
+once (parallel.py): their calls overlap, llama-server's /slots gives the tokens of both, and what they wrote and
+how fast is learned when the last of them ends, as one call.
 """
 
 import json
+import threading
 import time
 from pathlib import Path
 
@@ -34,6 +37,7 @@ WEIGHT = 0.3  # how much one new request moves a learned number
 
 _learned = None
 _job = None   # the running request, see begin()
+_calls = threading.Lock()  # two parts at once call call_begin/call_end from two threads
 
 
 def _numbers() -> dict:
@@ -126,17 +130,31 @@ def plan(what: str, files: int = None, later: float = 0.0):
 
 
 def call_begin():
-    if _job is not None:
-        _job["call"] = {"started": _elapsed(), "seen": 0, "at": None, "rate": _numbers()["tok_s"]}
+    with _calls:
+        if _job is None:
+            return
+        if _job["call"] is None:
+            _job["call"] = {"started": _elapsed(), "seen": 0, "at": None, "rate": _numbers()["tok_s"],
+                            "running": 0, "written": 0, "per_second": 0.0}
+        _job["call"]["running"] += 1
 
 
 def call_end(written: int = None, per_second: float = None):
-    """A model call finished: written tokens at per_second (from llama-server's timings or Ollama's counts)."""
-    step = _job and _job["step"]
-    if _job is not None:
-        _job["call"] = None
-    if step and _job is not None:
-        _learn_call(step["what"], step["files"], written, per_second)
+    """A model call finished: written tokens at per_second (from llama-server's timings or Ollama's counts). Calls
+    that ran at the same time are learned together when the last one ends: their tokens and speeds add up."""
+    with _calls:
+        job = _job
+        if job is None or job["call"] is None:
+            return
+        call, step = job["call"], job["step"]
+        call["running"] -= 1
+        call["written"] += written or 0
+        call["per_second"] += per_second or 0.0
+        if call["running"] > 0:
+            return
+        job["call"] = None
+    if step:
+        _learn_call(step["what"], step["files"], call["written"] or None, call["per_second"] or None)
 
 
 def end():

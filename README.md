@@ -159,11 +159,12 @@ At most 10 parts (400 files) per request.
 
 **Settings for your graphics card** (`gpu.py`). When the app opens it looks up how much memory the graphics card has
 (Windows' driver entry, which works for AMD, NVIDIA and Intel; otherwise `llama-server --list-devices`) and shows
-it on the home screen. Up to 6 GB, or when no card is found: parts of 40 files and 16,384 tokens of context.
-8 GB or more: parts of 80 files (50 app folders in a leftover cleanup) and 32,768 tokens, so a big folder needs
-half as many model calls. The model is the same 4B; Qwen3.5 keeps a context cache for only 8 of its layers, so
-16,384 tokens cost about 0.5 GB. If llama-server can't start with that context, the app starts it again one step
-lower (down to 8,192 tokens); a llama-server you started yourself with less context keeps the parts small too.
+it on the home screen. Up to 6 GB, or when no card is found: parts of 40 files, up to 2 parts at once, 24,576
+tokens of context. 8 GB or more: parts of 80 files (50 app folders in a leftover cleanup), so a big folder needs
+half as many model calls, up to 3 at once and 73,728 tokens; 12 GB or more up to 4 at once. The model is the same
+4B; Qwen3.5 keeps a context cache for only 8 of its layers, so 16,384 tokens cost about 0.5 GB. If llama-server
+can't start with that context, the app starts it again one step lower (down to one part at a time with 8,192
+tokens); a llama-server you started yourself with less context keeps the parts small too.
 `set GPU_MEMORY_GB=8` (or `6`) picks the settings by hand.
 
 **Speed-up** (`llm.py`). Most of a big folder's time is the model writing its plan (on an RX 5600 XT about 20
@@ -173,6 +174,15 @@ step. At temperature 0 the plan is the same, only sooner. `set LLM_SPEC=off` tur
 can't start with it starts without it. Each part's answer is also capped at 1,000 + 150 tokens a file, so a model
 that keeps repeating itself stops early. `python bench/speed.py` times one part with and without the speed-up and
 lists any file planned differently.
+
+**Parts at once** (`parallel.py`). llama.cpp can work on several requests at once on any GPU; whether that is
+faster depends on the card (on an RX 5600 XT two at once read twice as fast and wrote 1.65x as much, a third added
+nothing). So at the first big folder on a PC, the app times 1, 2, ... requests at once (about 30 seconds, up to the
+most its memory allows) and keeps the most that is still at least 15% faster than one fewer. The result is saved in
+`~\.local-assistant\parallel.json` and timed again only for another GPU, model or llama.cpp. Part 1 always goes
+alone, so the folders it creates are listed for every later part; after that parts go in rounds, each seeing the
+folders of the rounds before. Folder names from one round that differ only in case, spaces or a plural s are made
+one ("invoice" joins "Invoices"). `set PARALLEL_PARTS=1` goes one part at a time.
 
 | File | What it does |
 | --- | --- |
