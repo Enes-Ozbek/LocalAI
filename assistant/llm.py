@@ -63,7 +63,7 @@ OPTIONS = {
     "num_ctx": 16384,   # the tools + 40 files of facts + the plan; gpu.py sets it from the GPU's memory
 }
 SPEC = os.environ.get("LLM_SPEC", "mtp").lower()  # "off": no MTP guessing (see the top of this file)
-SPEC_DRAFT = os.environ.get("LLM_SPEC_DRAFT", "3")  # tokens guessed ahead per step
+SPEC_DRAFT = os.environ.get("LLM_SPEC_DRAFT", "2")  # tokens guessed ahead per step: 2 was fastest on the RX 5600 XT
 _spec = {"on": None, "why": ""}  # None: not decided yet; then whether the running llama-server uses MTP
 _context_checked = False  # whether the running llama-server's context was compared with the setup yet
 
