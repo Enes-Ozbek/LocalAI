@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT / "dataset"))
 os.environ["LLM_BACKEND"] = "ollama"  # never start llama-server from a test
 
 import make_sandbox  # noqa: E402
-from assistant import agent, executor, gpu, llm, search  # noqa: E402
+from assistant import agent, eta, executor, gpu, llm, search  # noqa: E402
 
 
 @pytest.hookimpl(tryfirst=True)
@@ -36,6 +36,14 @@ def small_gpu_setup():
     yield
     gpu.use(gpu.SMALL, reason="")
     gpu.active["gpu"] = None
+
+
+@pytest.fixture(autouse=True)
+def fresh_timings(tmp_path, monkeypatch):
+    """Every test starts from the default time estimates and keeps what it learns in its own folder."""
+    monkeypatch.setattr(eta, "FILE", tmp_path / "timings.json")
+    monkeypatch.setattr(eta, "_learned", None)
+    monkeypatch.setattr(eta, "_job", None)
 
 
 @pytest.fixture
