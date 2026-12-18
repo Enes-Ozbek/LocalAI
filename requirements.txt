@@ -3,3 +3,4 @@ send2trash
 pypdf
 python-docx
 pillow
+pywebview; sys_platform == "win32"
