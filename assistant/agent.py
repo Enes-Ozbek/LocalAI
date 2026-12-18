@@ -269,26 +269,26 @@ def run(user_text: str, base: Path = Path.home(), model: str = None, progress=No
     the folder and the messages before this one (Session), for questions."""
     started, warm = time.perf_counter(), not llm.status().get("loading")  # a loading model isn't timed
     if leftovers.wants_leftovers(user_text):  # leftovers of uninstalled apps: whole app folders, see leftovers.py
-        eta.expect(eta.guess("cleanup"))
+        eta.plan("cleanup")
         p = leftovers.plan(user_text, base, model, progress)
         if warm:
             eta.learn("cleanup", time.perf_counter() - started)
         return Result("cleanup", p["text"], folder=base, steps=p["steps"], blocked=p["blocked"], seconds=p["seconds"])
     if is_question(user_text):
         if QUESTION_MODE == "code":
-            eta.expect(eta.guess("search"))
+            eta.plan("search")
             r = _code_answer(user_text, base, last_folder, progress)
             if r:
                 if r.kind == "search":
                     eta.learn("search", time.perf_counter() - started)
                 return r
         else:
-            eta.expect(eta.guess("question"))
+            eta.plan("question")
             r = _question(user_text, base, model, progress, last_folder, history)
             if warm:
                 eta.learn("question", time.perf_counter() - started)
             return r
-    eta.expect(eta.guess("first") + eta.guess("part"))  # the folder and its size are not known yet
+    eta.plan("first", later=eta.guess("part"))  # the folder and its size are not known yet
     messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user_text}]
     seconds = []
 
@@ -340,7 +340,7 @@ def run(user_text: str, base: Path = Path.home(), model: str = None, progress=No
     planned = scanner.subfolders_of(folder)  # grows with the folders earlier parts created, so later parts reuse them
     saids, changes, failed = [], [], []
     for k, part in enumerate(parts, 1):
-        eta.expect(sum(eta.guess("part", files=len(p)) for p in parts[k - 1:]))
+        eta.plan("part", files=len(part), later=sum(eta.guess("part", files=len(p)) for p in parts[k:]))
         if progress and len(parts) > 1:
             progress(f"Looking at part {k} of {len(parts)} ({len(part)} files).")
         facts = scanner.scan(folder, display, files=part, duplicate_of=duplicate_of, subfolders=list(planned))

@@ -28,6 +28,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import urlparse
 
+from . import eta
+
 # The Ollama model, used when the fine-tuned GGUF isn't there. To try another one: set MODEL=qwen3.5:9b.
 MODEL = os.environ.get("MODEL", "qwen3.5:4b-q4_K_M")
 SERVER = os.environ.get("LLM_SERVER", "http://127.0.0.1:8080")
@@ -58,20 +60,45 @@ _context_checked = False  # whether the running llama-server's context was compa
 
 
 def chat(messages, model=None, tools=None, format=None, options=None):
+    """One model call. The progress bar (eta.py) is told when it starts and how much the model wrote."""
     options = {**OPTIONS, **(options or {})}
-    if BACKEND == "llama-server":
-        return _server_chat(messages, model or MODEL, tools, format, options)
-    _ensure_ollama()
-    import ollama
-    return ollama.chat(
-        model=model or MODEL,
-        messages=messages,
-        tools=tools,
-        format=format,
-        think=False,        # no "thinking" text: much faster, not needed here
-        options=options,
-        keep_alive="30m",   # keep the model loaded on the GPU between requests
-    )
+    eta.call_begin()
+    written = speed = None
+    try:
+        if BACKEND == "llama-server":
+            r = _server_chat(messages, model or MODEL, tools, format, options)
+            written, speed = r.written, r.speed
+            return r
+        _ensure_ollama()
+        import ollama
+        r = ollama.chat(
+            model=model or MODEL,
+            messages=messages,
+            tools=tools,
+            format=format,
+            think=False,        # no "thinking" text: much faster, not needed here
+            options=options,
+            keep_alive="30m",   # keep the model loaded on the GPU between requests
+        )
+        written, ns = getattr(r, "eval_count", None), getattr(r, "eval_duration", None)
+        speed = written / (ns / 1e9) if written and ns else None
+        return r
+    finally:
+        eta.call_end(written, speed)
+
+
+def decoded():
+    """Tokens llama-server has written so far in the call running now (its /slots page), or None: Ollama, no call
+    running, or a llama-server without that page. Asked about once a second while a request runs."""
+    if BACKEND != "llama-server" or not _state.get("ready"):
+        return None
+    try:
+        with _opener().open(f"{SERVER}/slots", timeout=0.5) as resp:
+            slots = json.loads(resp.read())
+        busy = [s for s in slots if isinstance(s, dict) and s.get("is_processing")]
+        return sum(int((s.get("next_token") or {}).get("n_decoded") or 0) for s in busy) if busy else None
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
 
 
 def label(model=None) -> str:
@@ -303,12 +330,15 @@ def _server_chat(messages, model, tools, format, options):
     req = urllib.request.Request(f"{SERVER}/v1/chat/completions", data=json.dumps(body).encode("utf-8"),
                                  headers={"Content-Type": "application/json"})
     with _opener().open(req, timeout=600) as resp:
-        msg = json.loads(resp.read())["choices"][0]["message"]
+        answer = json.loads(resp.read())
+    msg, timings = answer["choices"][0]["message"], answer.get("timings") or {}
     calls = [SimpleNamespace(function=SimpleNamespace(name=c["function"]["name"],
                                                       arguments=_arguments(c["function"].get("arguments"))))
              for c in msg.get("tool_calls") or []]
     return SimpleNamespace(message=SimpleNamespace(role="assistant", content=msg.get("content") or "",
-                                                   tool_calls=calls or None))
+                                                   tool_calls=calls or None),
+                           written=timings.get("predicted_n") or (answer.get("usage") or {}).get("completion_tokens"),
+                           speed=timings.get("predicted_per_second"))
 
 
 def _arguments(raw) -> dict:
