@@ -88,7 +88,7 @@ body.fx { font-family: var(--font); font-size: 14px; line-height: 20px; color: v
 .fx-titlebar { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 4px; font-size: 12px; line-height: 16px; }
 .fx-tag { padding: 0 6px; border-radius: 4px; background: var(--tag); color: var(--tag-text); font-size: 12px; line-height: 16px; white-space: nowrap; }
 .fx-who { display: flex; align-items: center; gap: 16px; padding: 12px 4px 20px; }
-.fx-avatar { position: relative; width: 64px; height: 64px; flex: none; }
+.fx-avatar { position: relative; width: 64px; height: 64px; flex: none; border-radius: 50%; background: var(--accent-subtle); color: var(--accent); display: grid; place-items: center; }
 .fx-logo { display: block; flex: none; }
 .fx-avatar .badge { position: absolute; right: -2px; bottom: -2px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--base);
   display: grid; place-items: center; background: var(--text3); color: var(--base); }
@@ -328,7 +328,7 @@ label.fx-li:hover { background: var(--card-hover); }
 <div class="fx-shell">
   <nav class="fx-nav" aria-label="Folder Assistant">
     <div class="fx-titlebar">
-      <img class="fx-logo" src="__LOGO__" width="16" height="16" alt="">
+      <svg class="fa-ic" viewBox="0 0 48 48" width="16" height="16" aria-hidden="true"><path class="back" d="M4.5 11a3 3 0 0 1 3-3h10.2l4 4H40.5a3 3 0 0 1 3 3v22a3 3 0 0 1-3 3h-33a3 3 0 0 1-3-3z"/><path class="front" d="M4.5 19a3 3 0 0 1 3-3h33a3 3 0 0 1 3 3v18a3 3 0 0 1-3 3h-33a3 3 0 0 1-3-3z"/></svg>
       <span>Folder Assistant</span>
       <span class="fx-tag" id="sandbox" hidden
             title="Folder names point at the test sandbox: “Downloads” means sandbox\Downloads, not your real folder.">Test sandbox</span>
@@ -569,7 +569,7 @@ function drawWho() {
   const title = !info ? "Folder Assistant" : !rt ? "Model" : rt.loading ? "Model loading" : rt.ready ? "Model ready"
               : rt.error ? "Model didn’t start" : "Model not loaded yet";
   const badge = el("span", { class: "badge " + state }, glyph(state === "bad" ? "x" : state === "wait" ? "dots" : "check", 12));
-  fill(document.getElementById("who"), el("div", { class: "fx-avatar" }, logo(64), info ? badge : null),
+  fill(document.getElementById("who"), el("div", { class: "fx-avatar" }, glyph("spark", 30), info ? badge : null),
     el("div", { class: "fx-tx" }, el("b", {}, title), info ? el("span", { title: "The model runs on this PC: " + info.model }, info.model) : null,
       gpuLine(info && info.gpu) ? el("span", { title: gpuLine(info.gpu) }, gpuLine(info.gpu)) : null));
 }
