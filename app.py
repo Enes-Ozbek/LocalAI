@@ -344,6 +344,14 @@ def quit_when_tabs_close(tabs: Tabs, server, every: float = 2):
     server.shutdown()  # serve_forever() returns, and main() stops the model
 
 
+class Server(ThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        """A page that goes away mid-request (the window closing, a reload) is normal: don't log it as an error."""
+        if isinstance(sys.exc_info()[1], (ConnectionError, TimeoutError)):
+            return
+        super().handle_error(request, client_address)
+
+
 def show_folder(path: Path):
     """Opens the folder itself in File Explorer, like a double-click (elsewhere: the file browser)."""
     if os.name == "nt":
@@ -516,7 +524,7 @@ def serve():
     # settings that fit the graphics card: how many files the model sees at once, and its context
     gpu.setup(llm.LLAMA_SERVER if llm.BACKEND == "llama-server" else None)
     app = App(Path(args.base).resolve(), args.model)
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), handler(app, args.port))
+    server = Server(("127.0.0.1", args.port), handler(app, args.port))
     print(f"Model: {llm.label(args.model)}   Folders under: {app.base}\nGPU: {gpu.describe()}\n"
           f"Open {url}   (Ctrl+C to quit)")
     # The model runs only while the app does: it starts now (nothing has to start with Windows) and stops on exit.

@@ -192,3 +192,21 @@ def test_without_a_window_the_browser_tab_closing_quits_and_stops_the_model(base
 def test_without_pywebview_there_is_no_window(base, monkeypatch):
     monkeypatch.setitem(sys.modules, "webview", None)  # import webview fails
     assert app_module.open_window(app_module.App(base, model=None), "http://127.0.0.1:1/") is False
+
+
+def test_a_page_that_goes_away_mid_request_is_not_logged_as_an_error(base, capsys):
+    server = app_module.Server(("127.0.0.1", 0), app_module.handler(app_module.App(base, model=None), 0))
+    try:
+        for gone in (ConnectionAbortedError(), ConnectionResetError(), BrokenPipeError()):
+            try:
+                raise gone
+            except OSError:
+                server.handle_error(None, ("127.0.0.1", 1))
+        assert capsys.readouterr().err == ""
+        try:
+            raise ValueError("a real bug")
+        except ValueError:
+            server.handle_error(None, ("127.0.0.1", 1))
+        assert "a real bug" in capsys.readouterr().err
+    finally:
+        server.server_close()
