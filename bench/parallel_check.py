@@ -57,6 +57,7 @@ def plan(parts_at_once: str) -> dict:
 def main():
     if llm._server_ready():
         sys.exit("Close Folder Assistant first: the GPU can't hold two copies of the model.")
+    os.environ["PARALLEL_PARTS"] = "auto"  # so llama-server gets context for parts at once
     gpu.setup(llm.LLAMA_SERVER)
     print("setup:", gpu.describe())
     most = max(2, gpu.active["setup"].max_parallel)

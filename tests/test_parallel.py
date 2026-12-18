@@ -16,8 +16,8 @@ def test_one_more_part_at_once_must_be_clearly_faster():
     assert parallel.measure(1, {1: 20.0}.get) == (1, {1: 20.0})
 
 
-def test_parts_at_once_is_measured_once_and_saved(tmp_path, monkeypatch):
-    monkeypatch.delenv("PARALLEL_PARTS")
+def test_parts_at_once_is_measured_once_and_saved_when_set_to_auto(tmp_path, monkeypatch):
+    monkeypatch.setenv("PARALLEL_PARTS", "auto")
     monkeypatch.setattr(parallel, "FILE", tmp_path / "parallel.json")
     monkeypatch.setattr(llm, "BACKEND", "llama-server")
     monkeypatch.setattr(llm, "_ensure_server", lambda: None)
@@ -32,13 +32,16 @@ def test_parts_at_once_is_measured_once_and_saved(tmp_path, monkeypatch):
     assert parallel.parts() == 4 and timed[2:] == [1, 2, 3, 4]
 
 
-def test_parts_at_once_can_be_set_by_hand_or_is_one(monkeypatch):
+def test_parts_at_once_are_off_unless_set(monkeypatch):
+    monkeypatch.setattr(llm, "BACKEND", "llama-server")
+    monkeypatch.setattr(parallel, "_timed", lambda n: 1 / 0)  # never measured
+    assert parallel.parts() == 1 and not parallel.wanted()
     monkeypatch.setenv("PARALLEL_PARTS", "3")
-    assert parallel.parts() == 2  # the 6 GB setup has context for 2 at most
-    monkeypatch.setenv("PARALLEL_PARTS", "")
+    assert parallel.parts() == 2 and parallel.wanted()  # the 6 GB setup has room for 2 at most
+    monkeypatch.setenv("PARALLEL_PARTS", "auto")
     monkeypatch.setattr(llm, "BACKEND", "ollama")
     assert parallel.parts() == 1
-    gpu.use(gpu.SOLO)
+    gpu.use(gpu.SAFE)
     monkeypatch.setattr(llm, "BACKEND", "llama-server")
     assert parallel.parts() == 1  # no room for two: not even measured
 

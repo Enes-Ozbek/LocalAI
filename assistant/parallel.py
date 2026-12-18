@@ -1,18 +1,20 @@
-"""How many parts of a big folder the model should work on at once, on this PC.
+"""Parts of a big folder at once: off unless PARALLEL_PARTS turns it on.
 
 llama-server can run several requests at the same time on every GPU (one "slot" each). Whether that is faster
-depends on the card: on the RX 5600 XT two at once read twice as fast and wrote 1.65x as much, and a third added
-nothing; a big NVIDIA card keeps gaining for longer, and a laptop's built-in graphics may not gain at all. A card's
-name or memory can't tell, so the app measures it once:
+depends on the card. On the RX 5600 XT (December 2026, bench/parallel_check.py) it wasn't: 2 made-up parts took
+twice as long as 1 with or without the MTP speed-up, a real 4-part request took 247 s with 2 at once against 212 s
+with MTP one at a time, and 24 of 87 files went to other folders, because parts that run side by side can't reuse
+each other's new folder names (Legal next to Contracts, Media next to Audio). So the app goes one part at a time
+unless asked:
 
-    memory sets the most (gpu.py: up to 6 GB 2, 8 GB 3, 12 GB 4: each part needs its own context)
-    a short timing picks the number: 1, 2, 3 ... requests at once, each like a small part (reading ~900 tokens,
-    writing 250), about 30 seconds in all. It stops at the first number that isn't at least GAIN faster per part
-    than the one before, and keeps the one before.
+    PARALLEL_PARTS=2 (3, 4)   that many at once, up to what the GPU's memory has room for (gpu.py: 2 on 6 GB,
+                              3 on 8 GB, 4 on 12 GB or more; each part needs its own context)
+    PARALLEL_PARTS=auto       measured once: 1, 2, 3 ... requests at once, each like a small part (reading ~900
+                              tokens, writing 250), one to two minutes. It stops at the first number that isn't
+                              at least GAIN faster per part than the one before, and keeps the one before. Saved in
+                              ~/.local-assistant/parallel.json for this GPU, setup, model and llama-server.
 
-The result is saved in ~/.local-assistant/parallel.json for this GPU, setup, model and llama-server, so it runs once
-per PC, at the first big folder, and again only when one of those changes. PARALLEL_PARTS=1 (or 2, 3, 4) sets it by
-hand, up to the setup's most; with Ollama it is always 1.
+With Ollama it is always 1. Try it on another card with `python bench/parallel_check.py`.
 """
 
 import json
@@ -31,20 +33,31 @@ PROMPT_LINES = 60    # ~900 tokens of made-up file facts per test request
 ANSWER_TOKENS = 250  # tokens each test request writes (parts read ~2.5x what they write)
 
 
+def _setting() -> str:
+    return os.environ.get("PARALLEL_PARTS", "").strip().lower()
+
+
+def wanted() -> bool:
+    """Whether parts at once are turned on (then gpu.py gives llama-server room for them)."""
+    v = _setting()
+    return v == "auto" or (v.isdigit() and int(v) > 1)
+
+
 def parts(progress=None) -> int:
-    """Parts at once for the setup in use: PARALLEL_PARTS, the saved measurement, or a new one."""
+    """Parts at once for the setup in use: 1 unless PARALLEL_PARTS says otherwise (a number, or auto: the saved
+    measurement, or a new one)."""
     most = gpu.active["setup"].max_parallel
-    wanted = os.environ.get("PARALLEL_PARTS", "").strip()
-    if wanted.isdigit() and int(wanted) > 0:
-        return min(int(wanted), max(most, 1))
-    if most <= 1 or llm.BACKEND != "llama-server":
+    v = _setting()
+    if v.isdigit() and int(v) > 0:
+        return min(int(v), max(most, 1))
+    if v != "auto" or most <= 1 or llm.BACKEND != "llama-server":
         return 1
     key = _key()
     saved = _load()
     if saved.get("key") == key and isinstance(saved.get("parts"), int):
         return max(1, min(saved["parts"], most))
     if progress:
-        progress("Checking how many parts your GPU can work on at once. This happens once, about 30 seconds.")
+        progress("Checking how many parts your GPU can work on at once. This happens once and takes a minute or two.")
     try:
         llm._ensure_server()
         best, seconds = measure(most)

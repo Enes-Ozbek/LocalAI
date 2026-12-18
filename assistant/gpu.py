@@ -2,14 +2,14 @@
 
 The app looks up the graphics card's own memory when it opens and picks one of two setups:
 
-    up to 6 GB, or not found   40 files per part, up to 2 parts at once, 24,576 tokens of context
-    8 GB or more               80 files per part (fewer parts), up to 3 at once, 73,728 tokens
-    12 GB or more              80 files per part, up to 4 at once, 98,304 tokens
+    up to 6 GB, or not found   40 files per part, 16,384 tokens of context
+    8 GB or more               80 files per part (half as many parts), 32,768 tokens
 
-How many parts at once actually help is measured once per PC (parallel.py). The model is the same 4B in all. Its weights take about 3 GB. Qwen3.5 keeps a context cache only for its 8
+Parts at once (parallel.py, off unless PARALLEL_PARTS is set) multiply the context: up to 2 parts on 6 GB, 3 on
+8 GB, 4 on 12 GB or more. The model is the same 4B in all. Its weights take about 3 GB. Qwen3.5 keeps a context cache only for its 8
 attention layers (the other 24 keep a fixed-size state), so context is cheap: about 32 KB a token, 0.5 GB for
 16,384. 40 files are about 4,500 tokens of facts and up to 3,500 of answer, which 8,192 could not always hold
-(the RX 5600 XT cut 2 of 10 parts off in December 2026), and two parts at once need room for both.
+(the RX 5600 XT cut 2 of 10 parts off in December 2026), and a retry repeats the plan once more.
 
 Where the number comes from, first found wins:
     GPU_MEMORY_GB   set it yourself (for example GPU_MEMORY_GB=8, or 6 to keep the small setup on a big card)
@@ -20,8 +20,8 @@ Where the number comes from, first found wins:
 Nothing found: the small setup, which works on every card the app ran on so far.
 
 If llama-server can't start with a setup's context (not enough free memory), llm.py starts it again one setup
-lower (HUGE -> LARGE -> SMALL -> SOLO, one part at a time with 16,384 -> SAFE, 8,192 tokens), and a server that
-was already running with a shorter context makes the parts small again too.
+lower (HUGE -> LARGE -> SMALL -> SAFE, 8,192 tokens), and a server that was already running with a shorter
+context makes the parts small again too.
 """
 
 import os
@@ -40,20 +40,25 @@ class Setup:
     name: str        # what the page shows: "6 GB"
     min_gb: float    # the least GPU memory it is picked for
     files: int       # files per model request (scanner.MAX_FILES); bigger folders go in parts of this many
-    context: int     # llama-server -c, in tokens: room for max_parallel parts at once
+    context: int     # llama-server -c for one part at a time, in tokens
     folders: int     # app folders per model request in a leftover cleanup (leftovers.PART)
-    max_parallel: int = 1  # most parts of a big folder at once; parallel.py measures how many actually help
+    max_parallel: int = 1  # most parts at once when PARALLEL_PARTS turns that on (parallel.py)
 
 
-# Parts at once: each needs up to ~12,000 tokens of context for 40 files (facts plus the capped answer), ~24,000
-# for 80, at about 32 KB a token. Whether more parts at once are faster depends on the card (the RX 5600 XT: 2 read
-# twice as fast and wrote 1.65x as much, 3 added nothing), so parallel.py times it once per PC, up to max_parallel.
+# Parts at once are off unless PARALLEL_PARTS is set (parallel.py): on the RX 5600 XT they were slower and split
+# folder names. When on, the context is room for max_parallel parts: context * max_parallel (total()).
 SAFE = Setup("low memory", 0, 40, 8192, 25)  # only when the others don't start: what the app used until 2026-12
-SOLO = Setup("6 GB, one part at a time", 0, 40, 16384, 25)
-SMALL = Setup("6 GB", 0, 40, 24576, 25, max_parallel=2)
-LARGE = Setup("8 GB+", 7.5, 80, 73728, 50, max_parallel=3)  # 7.5: an "8 GB" card can report a little less than 8 GiB
-HUGE = Setup("12 GB+", 11.5, 80, 98304, 50, max_parallel=4)
-SETUPS = (SMALL, LARGE, HUGE)  # picked by memory; SOLO and SAFE only when a bigger context doesn't start
+SMALL = Setup("6 GB", 0, 40, 16384, 25, max_parallel=2)
+LARGE = Setup("8 GB+", 7.5, 80, 32768, 50, max_parallel=3)  # 7.5: an "8 GB" card can report a little less than 8 GiB
+HUGE = Setup("12 GB+", 11.5, 80, 32768, 50, max_parallel=4)
+SETUPS = (SMALL, LARGE, HUGE)  # picked by memory; SAFE only when a bigger context doesn't start
+LADDER = (HUGE, LARGE, SMALL, SAFE)  # tried in this order, from the picked one down, when llama-server won't start
+
+
+def total(s: Setup) -> int:
+    """llama-server's context for this setup: one part's, or room for max_parallel when parts at once are on."""
+    from . import parallel
+    return s.context * (s.max_parallel if parallel.wanted() else 1)
 
 
 @dataclass(frozen=True)
@@ -105,24 +110,24 @@ def use(s: Setup, gpu=None, reason: str = "") -> Setup:
     from . import leftovers, llm, scanner  # here, not at the top: llm imports this module
     scanner.MAX_FILES = s.files
     leftovers.PART = s.folders
-    llm.OPTIONS["num_ctx"] = s.context
+    llm.OPTIONS["num_ctx"] = total(s)
     active.update(setup=s, gpu=gpu if gpu is not None else active["gpu"], reason=reason)
     return s
 
 
 def lower(s: Setup):
-    """The next setup down when s doesn't start, or None: HUGE -> LARGE -> SMALL -> SOLO -> SAFE."""
-    return {HUGE: LARGE, LARGE: SMALL, SMALL: SOLO, SOLO: SAFE}.get(s)
+    """The next setup down with less context than s, or None: HUGE -> LARGE -> SMALL -> SAFE."""
+    below = LADDER[LADDER.index(s) + 1:] if s in LADDER else ()
+    return next((x for x in below if total(x) < total(s)), None)
 
 
 def fit(context: int):
     """llama-server runs with this much context (it was already running, or had to start with less): files
     per part go down to the biggest setup that fits in it."""
     s = active["setup"]
-    if context and context < s.context:
-        fits = [x for x in (SAFE, SOLO, SMALL, LARGE, HUGE) if x.context <= context]
-        use(max(fits, key=lambda x: x.context) if fits else SAFE,
-            reason=f"the model runs with {context:,} tokens of context")
+    if context and context < total(s):
+        fits = [x for x in LADDER if total(x) <= context]
+        use(fits[0] if fits else SAFE, reason=f"the model runs with {context:,} tokens of context")
 
 
 def info() -> dict:
@@ -130,15 +135,16 @@ def info() -> dict:
     s, gpu = active["setup"], active["gpu"]
     return {"gpu": gpu.name if gpu else None, "memory_gb": round(gpu.memory_gb, 1) if gpu else None,
             "source": gpu.source if gpu else None, "setup": s.name, "files_per_part": s.files,
-            "max_parallel": s.max_parallel, "context": s.context, "reason": active["reason"], "setups": [asdict(x) for x in SETUPS]}
+            "max_parallel": s.max_parallel, "context": total(s), "reason": active["reason"], "setups": [asdict(x) for x in SETUPS]}
 
 
 def describe() -> str:
-    """'AMD Radeon RX 5600 XT, 6 GB: 40 files per part, up to 2 at once'"""
+    """'AMD Radeon RX 5600 XT, 6 GB: 40 files per part' (', up to 2 at once' when parts at once are on)"""
     d = info()
     card = f"{d['gpu']}, {d['memory_gb']:g} GB" if d["gpu"] else "GPU not found"
     why = f" ({d['reason']})" if d["reason"] and d["gpu"] else ""
-    both = f", up to {d['max_parallel']} at once" if d["max_parallel"] > 1 else ""
+    from . import parallel
+    both = f", up to {d['max_parallel']} at once" if d["max_parallel"] > 1 and parallel.wanted() else ""
     return f"{card}: {d['files_per_part']} files per part{both}{why}"
 
 

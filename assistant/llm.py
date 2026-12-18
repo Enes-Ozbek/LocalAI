@@ -176,7 +176,7 @@ def _ensure_server():
                 _spec.update(on=False, why="llama-server didn't start with it")
                 continue
             down = gpu.lower(gpu.active["setup"])
-            if down is None or OPTIONS["num_ctx"] <= down.context:
+            if down is None:
                 raise
             gpu.use(down, reason=f"llama-server didn't start with {OPTIONS['num_ctx']:,} tokens of context")
             _spec["on"] = None  # try the speed-up again with the smaller context
