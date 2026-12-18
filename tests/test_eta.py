@@ -1,10 +1,15 @@
-"""The estimated progress bar: how long a request should take, learned from the requests before it on this PC."""
+"""The progress bar: how far along a request is. Learned timings for the steps still to come, and the tokens the
+model has written so far for the step running now."""
 
 import json
+import threading
 import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import pytest
 
 import app as app_module
-from assistant import agent, eta, scanner
+from assistant import agent, eta, llm, scanner
 from conftest import reply
 
 
@@ -26,43 +31,123 @@ def test_a_broken_timings_file_gives_the_defaults():
     assert eta.guess("first") == eta.DEFAULTS["first"]
 
 
-def test_the_clock_stops_while_the_model_loads(monkeypatch):
+@pytest.fixture
+def clock(monkeypatch):
     now = [1000.0]
     monkeypatch.setattr(eta.time, "time", lambda: now[0])
+    return now
+
+
+def test_the_clock_stops_while_the_model_loads(clock):
     eta.begin()
     assert eta.status() == {"elapsed": 0, "total": None}  # nothing is expected until the agent says
-    eta.expect(30)
-    now[0] += 20
+    eta.plan("question", later=10)
+    clock[0] += 20
     assert eta.status(loading=True)["elapsed"] == 0
-    now[0] += 5
-    assert eta.status() == {"elapsed": 5, "total": 30}
-    eta.expect(10)  # after a part: what is left from now on
-    assert eta.status()["total"] == 15
+    clock[0] += 5
+    assert eta.status() == {"elapsed": 5, "total": eta.DEFAULTS["question"] + 10}
     eta.end()
     assert eta.status()["total"] is None
 
 
-def test_the_agent_tells_how_long_each_part_will_take(base, model, monkeypatch):
+def test_the_running_call_follows_the_tokens_the_model_writes(clock):
+    eta.begin()
+    eta.plan("part", files=10, later=20)  # expects 100 + 35 * 10 = 450 tokens at 30 per second
+    eta.call_begin()
+    clock[0] += 3  # still reading the prompt: the learned seconds count
+    assert eta.status(decoded=None)["total"] == eta.guess("part", files=10) + 20
+    clock[0] += 2
+    assert eta.status(decoded=150) == {"elapsed": 5, "total": 5 + 300 / 30 + 20}
+    clock[0] += 2  # 100 tokens in 2 s: faster than learned, so less is left, and the later steps go faster too
+    rate = 30 + 0.4 * (50 - 30)
+    assert eta.status(decoded=250)["total"] == round(7 + 200 / rate + 20 * 30 / rate, 1)
+    clock[0] += 10
+    rate += 0.4 * (35 - rate)
+    left = eta.status(decoded=600)["total"] - 17 - 20 * 30 / rate  # more than expected: a little left, never negative
+    assert 0 < left < 3
+    eta.call_end(written=800, per_second=40)  # learns: (800 - 100) / 10 = 70 tokens per file, 40 per second
+    n = eta._numbers()
+    assert n["tokens_per_file"] == pytest.approx(35 + 0.3 * 35) and n["tok_s"] == pytest.approx(33)
+
+
+def test_no_estimate_until_the_folder_is_known_then_parts_set_the_pace(clock):
+    eta.begin()
+    eta.plan("first", later=60)
+    clock[0] += 5
+    assert eta.status() == {"elapsed": 5, "total": None}  # the page shows "working" without a bar yet
+    eta.plan("part", files=10, later=2 * eta.guess("part", files=10))
+    assert eta.status()["total"] == 5 + 3 * eta.guess("part", files=10)
+    clock[0] += eta.guess("part", files=10) / 2  # the first part took half the learned time
+    eta.plan("part", files=10, later=eta.guess("part", files=10))
+    assert eta.status()["total"] == pytest.approx(clock[0] - 1000 + 1.5 * eta.guess("part", files=10), abs=0.1)
+
+
+def test_the_agent_says_what_each_step_is(base, model, monkeypatch):
     files = scanner.files_in(base / "Archive")
     parts = [files[i:i + scanner.MAX_FILES] for i in range(0, len(files), scanner.MAX_FILES)]
-    told, learned = [], []
-    monkeypatch.setattr(eta, "expect", told.append)
+    planned, learned = [], []
+    monkeypatch.setattr(eta, "plan", lambda what, files=None, later=0.0: planned.append((what, files, later)))
     monkeypatch.setattr(eta, "learn", lambda what, seconds, files=None: learned.append((what, files)))
     model(reply("inspect_folder", folder="Archive"), *[reply("propose_changes", "ok", changes=[]) for _ in parts])
     agent.run("organize archive", base=base)
-    assert told[0] == eta.DEFAULTS["first"] + eta.guess("part")  # before the folder is known
-    assert told[1:] == [sum(eta.guess("part", files=len(p)) for p in parts[k:]) for k in range(len(parts))]
+    assert planned[0] == ("first", None, eta.guess("part"))  # before the folder is known
+    assert planned[1:] == [("part", len(p), sum(eta.guess("part", files=len(q)) for q in parts[k + 1:]))
+                           for k, p in enumerate(parts)]
     assert learned == [("first", None)] + [("part", len(p)) for p in parts]
+
+
+class FakeLlamaServer(BaseHTTPRequestHandler):
+    decoded = 0
+
+    def do_GET(self):
+        body = [{"id": 0, "is_processing": True, "next_token": {"n_decoded": self.decoded}},
+                {"id": 1, "is_processing": False, "next_token": {"n_decoded": 999}}] if self.path == "/slots" else {}
+        self._send(body)
+
+    def do_POST(self):
+        self.rfile.read(int(self.headers["Content-Length"]))
+        self._send({"choices": [{"message": {"role": "assistant", "content": "Hi."}}],
+                    "usage": {"completion_tokens": 3}, "timings": {"predicted_n": 3, "predicted_per_second": 42.5}})
+
+    def _send(self, body):
+        data = json.dumps(body).encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def log_message(self, *args):
+        pass
+
+
+def test_llama_server_tells_how_much_it_wrote(monkeypatch):
+    server = ThreadingHTTPServer(("127.0.0.1", 0), FakeLlamaServer)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    monkeypatch.setattr(llm, "SERVER", f"http://127.0.0.1:{server.server_address[1]}")
+    monkeypatch.setattr(llm, "BACKEND", "llama-server")
+    monkeypatch.setattr(llm, "_ensure_server", lambda: None)
+    monkeypatch.setattr(llm, "_state", {"loading": False, "ready": True, "error": ""})
+    ended = []
+    monkeypatch.setattr(eta, "call_end", lambda written=None, per_second=None: ended.append((written, per_second)))
+    try:
+        FakeLlamaServer.decoded = 136
+        assert llm.decoded() == 136  # only the slot that is working
+        assert llm.chat([{"role": "user", "content": "hi"}]).message.content == "Hi."
+        assert ended == [(3, 42.5)]
+        monkeypatch.setattr(llm, "SERVER", "http://127.0.0.1:9")  # nothing there: no number, no error
+        assert llm.decoded() is None
+    finally:
+        server.shutdown()
 
 
 def test_the_page_gets_the_estimate_while_the_request_runs(base, model, monkeypatch):
     a = app_module.App(base, model=None)
     model(reply(text="Downloads has a few files."))
-    gate = __import__("threading").Event()
+    gate = threading.Event()
     real = agent.Session.run
     monkeypatch.setattr(agent.Session, "run", lambda self, text, progress=None: (gate.wait(5), real(self, text))[1])
     a.start("what is in downloads? don't change anything")
-    eta.expect(40)
+    eta.plan("part", files=5, later=40)
     st = a.status()
     assert st["running"] and st["estimate"]["total"] >= 40
     gate.set()
