@@ -155,11 +155,20 @@ At most 10 parts (400 files) per request.
 
 **Settings for your graphics card** (`gpu.py`). When the app opens it looks up how much memory the graphics card has
 (Windows' driver entry, which works for AMD, NVIDIA and Intel; otherwise `llama-server --list-devices`) and shows
-it on the home screen. Up to 6 GB, or when no card is found: parts of 40 files and 8,192 tokens of context, as
-before. 8 GB or more: parts of 80 files (50 app folders in a leftover cleanup) and 16,384 tokens, so a big folder
-needs half as many model calls. The model is the same 4B. If llama-server can't start with the longer context, the
-app starts it again with the small settings; a llama-server you started yourself with less context keeps the parts
-small too. `set GPU_MEMORY_GB=8` (or `6`) picks the settings by hand.
+it on the home screen. Up to 6 GB, or when no card is found: parts of 40 files and 16,384 tokens of context.
+8 GB or more: parts of 80 files (50 app folders in a leftover cleanup) and 32,768 tokens, so a big folder needs
+half as many model calls. The model is the same 4B; Qwen3.5 keeps a context cache for only 8 of its layers, so
+16,384 tokens cost about 0.5 GB. If llama-server can't start with that context, the app starts it again one step
+lower (down to 8,192 tokens); a llama-server you started yourself with less context keeps the parts small too.
+`set GPU_MEMORY_GB=8` (or `6`) picks the settings by hand.
+
+**Speed-up** (`llm.py`). Most of a big folder's time is the model writing its plan (on an RX 5600 XT about 20
+tokens a second, 40 to 85 tokens a file). Qwen3.5 files carry a multi-token prediction (MTP) head that guesses the
+next tokens; llama-server runs with `--spec-type draft-mtp`, so the full model checks several guessed tokens in one
+step. At temperature 0 the plan is the same, only sooner. `set LLM_SPEC=off` turns it off; a llama-server that
+can't start with it starts without it. Each part's answer is also capped at 1,000 + 150 tokens a file, so a model
+that keeps repeating itself stops early. `python bench/speed.py` times one part with and without the speed-up and
+lists any file planned differently.
 
 | File | What it does |
 | --- | --- |

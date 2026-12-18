@@ -48,14 +48,14 @@ def test_registry_sizes_are_read_as_numbers_or_bytes():
 def test_a_6_gb_card_keeps_todays_settings(card):
     card(windows=[("AMD Radeon RX 5600 XT", 6425673728 / 1024 ** 3), ("Microsoft Remote Display Adapter", 0)])
     assert gpu.setup() == gpu.SMALL
-    assert scanner.MAX_FILES == 40 and leftovers.PART == 25 and llm.OPTIONS["num_ctx"] == 8192
+    assert scanner.MAX_FILES == 40 and leftovers.PART == 25 and llm.OPTIONS["num_ctx"] == 16384
     assert gpu.describe() == "AMD Radeon RX 5600 XT, 6 GB: 40 files per part"
 
 
 def test_a_bigger_card_gets_bigger_parts_and_more_context(card):
     card(windows=[("Intel(R) UHD Graphics 770", 0.125), ("NVIDIA GeForce RTX 4070", 12)])
     assert gpu.setup() == gpu.LARGE
-    assert scanner.MAX_FILES == 80 and leftovers.PART == 50 and llm.OPTIONS["num_ctx"] == 16384
+    assert scanner.MAX_FILES == 80 and leftovers.PART == 50 and llm.OPTIONS["num_ctx"] == 32768
     d = gpu.info()
     assert d["gpu"] == "NVIDIA GeForce RTX 4070" and d["memory_gb"] == 12 and d["source"] == "Windows"
     assert d["setup"] == "8 GB+" and d["files_per_part"] == 80
