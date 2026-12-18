@@ -117,6 +117,10 @@ def test_the_page_api_checks_the_token_and_answers_errors_as_json(base):
         assert post("/api/nothing")[0] == 403
         info = post("/api/info")[1]
         assert info["version"] == app_module.VERSION
+        with urllib.request.urlopen(url + "/") as r:  # the page carries the logo itself, and the page's version
+            page = r.read().decode("utf-8")
+        assert "__LOGO__" not in page and "data:image/svg+xml;base64," in page
+        assert f"r.version !== {app_module.VERSION})" in page
         assert info["gpu"]["setup"] == "6 GB" and info["gpu"]["files_per_part"] == 40  # shown on the home screen
         assert "can't read" in post("/api/run", b"not json")[1]["error"]
         assert post("/api/run", b'{"text": "  "}')[1] == {"error": "Type a request first."}
