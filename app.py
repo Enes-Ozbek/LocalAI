@@ -1,10 +1,12 @@
-"""The assistant in a window: a small page served on this PC only, opened in your browser.
+"""The assistant in a window: a small page served on this PC only, shown in the app's own window.
 
     python app.py                    # works on your real folders (nothing changes until you press Apply)
     python app.py --base sandbox     # 'Downloads' means sandbox/Downloads: safe for testing
+    python app.py --browser          # the page in your browser instead of a window of its own
 
 Same flow as cli.py: type a request, read the explanation and the preview, untick what you don't want,
-press Apply. 'Undo last run' reverses the last applied changes. Press Ctrl+C here to quit.
+press Apply. 'Undo last run' reverses the last applied changes. Closing the window quits the app and stops the
+model. In the browser, closing the page's last tab does the same (a reload doesn't). Ctrl+C here quits too.
 Search requests ('find my CV') list files; the ones you tick can then be deleted or moved the same way.
 """
 
@@ -14,8 +16,10 @@ import os
 import secrets
 import socket
 import subprocess
+import sys
 import threading
 import time
+import urllib.request
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -23,8 +27,10 @@ from pathlib import Path
 from assistant import agent, executor, gpu, llm, safety, scanner
 
 PAGE = Path(__file__).resolve().parent / "assistant" / "app.html"
+ICON = PAGE.with_name("icon.ico")
+DATA = Path.home() / ".local-assistant"  # the window's saved settings, and the log when there is no console
 MAX_LISTED = 2000  # files of the folder sent to the page for the After window
-VERSION = 7        # the page checks it: an app started before an update serves the new page with old code
+VERSION = 8        # the page checks it: an app started before an update serves the new page with old code
 TOKEN = secrets.token_urlsafe(16)  # only the page this app served can call the API
 EXAMPLES = [
     ("check files in my downloads/new folder1 and tell me what those are then organise them",
@@ -46,12 +52,16 @@ class App:
         self.places = []  # the app folders of the latest cleanup, by row: [where it is, where the quarantine put it]
         self.progress = ""
         self.lock = threading.Lock()  # one model request or file change at a time
+        self.changing = threading.Lock()  # held while files change: quitting waits for it, not for the model
+        self.tabs = None    # browser mode: the tabs showing the page, so closing the last one quits (Tabs)
+        self.window = None  # window mode: the app's own window, so a second start can bring it to the front
         self.job = None   # the latest request: it runs in the background and the page follows it with status()
         self.session = agent.Session(base, model)  # remembers the conversation: 'how many files are there now?'
 
     def info(self) -> dict:
         return {"version": VERSION, "model": llm.label(self.model), "backend": llm.BACKEND, "base": str(self.base),
-                "sandbox": self.base.name.lower() == "sandbox", "status": self.status(), "runtime": llm.status(),
+                "sandbox": self.base.name.lower() == "sandbox", "window": self.window is not None,
+                "status": self.status(), "runtime": llm.status(),
                 "gpu": gpu.info(),
                 "examples": [{"text": t, "hint": h} for t, h in EXAMPLES],
                 "quarantine_mb": round(executor.quarantine_size() / 1048576, 1),
@@ -92,6 +102,26 @@ class App:
         job = self.job
         return f"Still working on “{job['text']}”. Wait for it to finish." if job and job["result"] is None \
             else "Still busy with the previous change. Try again in a moment."
+
+    def tab(self, body: dict) -> dict:
+        """A browser tab showing the page checks in, or says goodbye as it closes (see Tabs)."""
+        if self.tabs is not None and body.get("id"):
+            self.tabs.check_in(body["id"], bool(body.get("closing")))
+        return {}
+
+    def show(self) -> bool:
+        """Brings the app's window to the front. False when the page is in the browser instead."""
+        win = self.window
+        if win is None:
+            return False
+        try:
+            win.restore()
+            win.show()
+            win.on_top = True   # Windows won't let another program take the focus, but a window on top comes forward
+            win.on_top = False
+        except Exception:  # the window is closing
+            pass
+        return True
 
     def run(self, text: str) -> dict:
         self.progress = ""
@@ -266,6 +296,49 @@ class App:
         return {"i": i, "action": action, "file": name, "target": str(target), "reason": s["reason"]} | where
 
 
+class Tabs:
+    """The browser tabs showing the page. The app quits when the last one closes: each tab checks in when it
+    opens and every 20 s, and says goodbye when it closes. A reload says goodbye and checks in again at once, so
+    the app waits GRACE seconds before it believes a goodbye. A tab not heard from for SILENT seconds is gone
+    (the browser crashed or was killed); browsers let a hidden tab's timer run only once a minute, hence 3 min."""
+    GRACE, SILENT, MAX = 15, 180, 50
+
+    def __init__(self, clock=time.monotonic):
+        self.clock = clock
+        self.seen = {}           # tab id -> when it last checked in
+        self.closed_at = None    # when the last tab said goodbye
+        self.ever = False        # quit only after a tab has been open: the browser may take a while to start
+        self.lock = threading.Lock()
+
+    def check_in(self, tab: str, closing: bool = False):
+        with self.lock:
+            tab = str(tab)[:40]
+            if closing:
+                self.seen.pop(tab, None)
+                if not self.seen:
+                    self.closed_at = self.clock()
+            elif tab in self.seen or len(self.seen) < self.MAX:
+                self.seen[tab] = self.clock()
+                self.ever, self.closed_at = True, None
+
+    def all_closed(self) -> bool:
+        with self.lock:
+            now = self.clock()
+            for tab, t in list(self.seen.items()):
+                if now - t > self.SILENT:
+                    del self.seen[tab]
+                    if not self.seen:
+                        self.closed_at = now - self.GRACE
+            return self.ever and not self.seen and self.closed_at is not None and now - self.closed_at >= self.GRACE
+
+
+def quit_when_tabs_close(tabs: Tabs, server, every: float = 2):
+    while not tabs.all_closed():
+        time.sleep(every)
+    print("The page was closed: quitting.")
+    server.shutdown()  # serve_forever() returns, and main() stops the model
+
+
 def show_folder(path: Path):
     """Opens the folder itself in File Explorer, like a double-click (elsewhere: the file browser)."""
     if os.name == "nt":
@@ -281,7 +354,7 @@ def handler(app: App, port: int):
               "/api/act": lambda body: app.act(body.get("selected", []), body.get("action", ""), body.get("to", "")),
               "/api/open": lambda body: app.open(body.get("i")),
               "/api/open_folder": lambda body: app.open_folder(body.get("row")), "/api/empty": lambda body: app.empty(),
-              "/api/progress": lambda body: app.status()}
+              "/api/progress": lambda body: app.status(), "/api/tab": lambda body: app.tab(body)}
 
     def call(path, body):
         try:
@@ -291,6 +364,8 @@ def handler(app: App, port: int):
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
+            if self.headers.get("Host") in hosts and self.path == "/show":  # opened a second time: show this one
+                return self._send(200, (b"window" if app.show() else b"browser"), "text/plain")
             if self.headers.get("Host") not in hosts or self.path != "/":
                 return self._send(404, b"Not found", "text/plain")
             page = PAGE.read_text(encoding="utf-8").replace("__TOKEN__", TOKEN)
@@ -307,13 +382,14 @@ def handler(app: App, port: int):
                 body = None
             if not isinstance(body, dict):
                 out = {"error": "The page sent something the app can't read. Reload the page."}
-            elif self.path in ("/api/info", "/api/progress", "/api/run"):  # run starts in the background by itself
+            elif self.path in ("/api/info", "/api/progress", "/api/run", "/api/tab"):  # run starts in the background
                 out = call(self.path, body)
             elif not app.lock.acquire(blocking=False):  # one model request or file change at a time
                 out = {"error": app.busy_text(), "busy": True}
             else:
                 try:
-                    out = call(self.path, body)
+                    with app.changing:
+                        out = call(self.path, body)
                 finally:
                     app.lock.release()
             self._send(200, json.dumps(out, ensure_ascii=False).encode("utf-8"), "application/json")
@@ -332,20 +408,106 @@ def handler(app: App, port: int):
     return Handler
 
 
+def open_window(app: App, url: str) -> bool:
+    """Shows the page in the app's own window until it is closed. It uses Edge WebView2 (part of Windows 10 and
+    11) through pywebview. False when there is no such window here: then the page opens in the browser."""
+    try:
+        import webview
+    except ImportError:
+        return False
+    engine = []
+
+    def check(renderer):  # the old Internet Explorer engine can't show the page: use the browser then
+        engine.append(renderer)
+        return renderer == "edgechromium"
+
+    try:
+        win = webview.create_window("Folder Assistant", url, width=1180, height=820, min_size=(720, 520),
+                                    text_select=True, background_color=_window_colour())
+        win.events.initialized += check
+        app.window = win
+        DATA.mkdir(parents=True, exist_ok=True)
+        # not private: the window keeps the light/dark choice; its data stays in ~/.local-assistant/window
+        webview.start(private_mode=False, storage_path=str(DATA / "window"),
+                      icon=str(ICON) if ICON.exists() else None)
+    except Exception as e:
+        print(f"The app window couldn't open ({type(e).__name__}: {e}). Using the browser instead.")
+        return False
+    finally:
+        app.window = None
+    return engine == ["edgechromium"]
+
+
+def _window_colour() -> str:
+    """The page's background in Windows' light or dark mode, so the window doesn't flash white while it loads."""
+    if os.name == "nt":
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                                r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize") as key:
+                if winreg.QueryValueEx(key, "AppsUseLightTheme")[0] == 0:
+                    return "#202020"
+        except OSError:
+            pass
+    return "#F3F3F3"
+
+
+def already_running(url: str, show: bool):
+    """The app was opened a second time: bring the running one forward (its window, or a tab in the browser)."""
+    print(f"The app is already running: {url}")
+    if not show:
+        return
+    try:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # localhost: never via a proxy
+        if opener.open(url + "show", timeout=5).read() == b"window":
+            return
+    except OSError:
+        pass
+    webbrowser.open(url)
+
+
+def _log_without_console():
+    """Started with pythonw.exe (the shortcut, Folder Assistant.bat) there is no console: print() goes nowhere and
+    errors would vanish. Keep them in ~/.local-assistant/app.log instead."""
+    if sys.stdout is None or sys.stderr is None:
+        DATA.mkdir(parents=True, exist_ok=True)
+        sys.stdout = sys.stderr = open(DATA / "app.log", "w", encoding="utf-8", buffering=1)
+        return True
+    return False
+
+
+def _tell(text: str):
+    """A message box, for errors no one would see without a console."""
+    if os.name == "nt":
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(None, text, "Folder Assistant", 0x10)
+
+
 def main():
+    no_console = _log_without_console()
+    try:
+        serve()
+    except Exception as e:
+        if not no_console:
+            raise
+        import traceback
+        traceback.print_exc()
+        _tell(f"Folder Assistant stopped: {type(e).__name__}: {e}\n\nDetails are in {DATA / 'app.log'}")
+
+
+def serve():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default=str(Path.home()), help="where folder names are looked up")
     ap.add_argument("--model", default=llm.MODEL)
     ap.add_argument("--port", type=int, default=8765)
-    ap.add_argument("--no-browser", action="store_true", help="don't open the page automatically")
+    ap.add_argument("--browser", action="store_true", help="show the page in the browser, not in a window of its own")
+    ap.add_argument("--no-browser", action="store_true",
+                    help="open no window or browser, and keep running until Ctrl+C (for tests and checks)")
     args = ap.parse_args()
     url = f"http://127.0.0.1:{args.port}/"
     with socket.socket() as s:
         if s.connect_ex(("127.0.0.1", args.port)) == 0:  # started twice: show the one that is already running
-            print(f"The app is already running: {url}")
-            if not args.no_browser:
-                webbrowser.open(url)
-            return
+            return already_running(url, not args.no_browser)
     # settings that fit the graphics card: how many files the model sees at once, and its context
     gpu.setup(llm.LLAMA_SERVER if llm.BACKEND == "llama-server" else None)
     app = App(Path(args.base).resolve(), args.model)
@@ -356,14 +518,26 @@ def main():
     threading.Thread(target=llm.start, daemon=True).start()
     # app folders removed by a leftover cleanup more than QUARANTINE_DAYS ago are deleted for good now
     threading.Thread(target=executor.empty_quarantine, args=(executor.QUARANTINE_DAYS,), daemon=True).start()
-    if not args.no_browser:
-        webbrowser.open(url)
     try:
+        if args.no_browser:
+            server.serve_forever()
+            return
+        if not args.browser:
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            if open_window(app, url):
+                return  # the window was closed: quit
+            server.shutdown()  # no window here: serve the browser from this thread instead
+        app.tabs = Tabs()
+        threading.Thread(target=quit_when_tabs_close, args=(app.tabs, server), daemon=True).start()
+        webbrowser.open(url)
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
-        llm.stop()  # also done when the window is closed instead (see llm._stop_on_window_close)
+        # an Apply or Undo still moving files finishes first; a model request is simply dropped
+        if app.changing.acquire(timeout=300):
+            app.changing.release()
+        llm.stop()  # also done when the console window is closed instead (see llm._stop_on_window_close)
 
 
 if __name__ == "__main__":
