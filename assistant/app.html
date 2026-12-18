@@ -112,7 +112,7 @@ body.fx { font-family: var(--font); font-size: 14px; line-height: 20px; color: v
 
 .fx-content { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 0 40px 0 12px; }
 .fx-col { width: 100%; max-width: 1000px; }
-.fx-pagehead { display: flex; align-items: center; gap: 4px; padding: 54px 0 18px; }
+.fx-pagehead { display: flex; align-items: center; gap: 8px; padding: 54px 0 18px; }
 .fx-pagehead h1 { margin: 0; flex: 1; min-width: 0; font-family: var(--font-display); font-size: 28px; line-height: 36px; font-weight: 600; }
 .fx-main { flex: 1; padding-bottom: 28px; }
 .fx-compose { position: sticky; bottom: 0; z-index: 2; background: var(--base); padding: 12px 0 14px; }
@@ -359,8 +359,8 @@ label.fx-li:hover { background: var(--card-hover); }
   <div class="fx-content">
     <div class="fx-col fx-pagehead">
       <h1 id="page-title">Assistant</h1>
-      <button class="fx-btn subtle" id="undo" type="button"><svg class="fx-g" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Undo last run</button>
-      <button class="fx-btn subtle icon" id="theme" type="button"></button>
+      <button class="fx-btn" id="undo" type="button"><svg class="fx-g" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Undo last run</button>
+      <button class="fx-btn icon" id="theme" type="button"></button>
     </div>
     <main class="fx-col fx-main" id="main"></main>
     <footer class="fx-compose" id="compose">
@@ -570,14 +570,22 @@ function drawWho() {
     el("div", { class: "fx-tx" }, el("b", {}, title), info ? el("span", { title: "The model runs on this PC: " + info.model }, info.model) : null,
       gpuLine(info && info.gpu) ? el("span", { title: gpuLine(info.gpu) }, gpuLine(info.gpu)) : null));
 }
+// Asks until the model is ready. The page can open before the app has begun loading it (it would then say "not
+// loaded yet" for good), and a start that fails is tried again with other settings, so an error isn't the end either.
 async function watchModel() {
-  while (info?.runtime?.loading) {
-    await pause(1500);
-    try { info.runtime = (await api("/api/info")).runtime; } catch (e) { return; }
-    drawWho();
-    if (page === "about") go("about");
-    if (page === "assistant" && !turns.length) go("assistant");
-  }
+  if (watchModel.on) return;
+  watchModel.on = true;
+  try {
+    while (info?.runtime && !info.runtime.ready) {
+      await pause(info.runtime.error ? 5000 : 1500);
+      const was = JSON.stringify(info.runtime);
+      try { info.runtime = (await api("/api/info")).runtime; } catch (e) { return; }
+      if (JSON.stringify(info.runtime) === was) continue;
+      drawWho();
+      if (page === "about") go("about");
+      if (page === "assistant" && !turns.length) go("assistant");
+    }
+  } finally { watchModel.on = false; }
 }
 
 // ---- the conversation: each request and its answer, newest last. Only the newest plan can be applied.
@@ -899,7 +907,7 @@ async function follow(note, t) {
       continue;
     }
     if (me !== following) return bars.stop();
-    if (info && st.runtime) { info.runtime = st.runtime; drawWho(); }  // a request may have started the model again
+    if (info && st.runtime) { info.runtime = st.runtime; drawWho(); watchModel(); }  // a request may have started the model again
     if (st.text) t.bubble.textContent = st.text;
     if (!st.running) {
       bars.stop();

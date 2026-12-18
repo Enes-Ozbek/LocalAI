@@ -206,3 +206,14 @@ def test_a_server_already_running_with_less_context_keeps_the_parts_small(launch
     finally:
         mine.kill()
         mine.wait(10)
+
+
+def test_start_says_loading_before_the_first_check(monkeypatch):
+    """The window can ask for the model's state while the first health check still waits (about 2 s on Windows for a
+    closed port). It must then hear "loading", not "not loaded yet", or the page stops asking."""
+    seen = {}
+    monkeypatch.setattr(llm, "_state", {"loading": False, "ready": False, "error": ""})
+    monkeypatch.setattr(llm, "BACKEND", "llama-server")
+    monkeypatch.setattr(llm, "_ensure_server", lambda: seen.update(llm.status()))
+    llm.start()
+    assert seen["loading"] and not seen["ready"] and not seen["error"]
