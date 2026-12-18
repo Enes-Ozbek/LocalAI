@@ -52,8 +52,14 @@ Without `--base`, folder names mean your real folders (C:\Users\you\Downloads an
 ## The app window
 
 ```
-python app.py --base sandbox        # opens http://127.0.0.1:8765 in your browser
+python app.py --base sandbox        # opens the app in a window of its own
 ```
+
+It opens in its own window, like an installed app (Edge WebView2, which comes with Windows 10 and 11, through
+`pywebview`). **Closing the window quits the app and stops the model**, so nothing keeps running or holds the
+graphics card. Opening it a second time brings the open window to the front. Without pywebview, or with
+`--browser`, the page opens in your browser on http://127.0.0.1:8765 instead; then closing the page's last tab quits
+the app about 15 seconds later (a reload doesn't: the page checks in again at once).
 
 The same assistant with a window, laid out like Windows 11 Settings: a pane on the left (the model and graphics
 card, a Find a file box, Assistant, Find files, Clean up apps, About) and the conversation on the right, with the
@@ -71,11 +77,23 @@ open a second window, it shows the request that is still running instead of star
 results and leftover cleanups get answers of their own in the same conversation. The page is served on this PC only,
 only the page the app opened can use it, and nothing is loaded from the internet (it uses Windows' own Segoe UI
 font). Light and dark follow Windows until you press the sun or moon button at the top right, which is remembered.
-Press Ctrl+C in the terminal to quit.
-Options as for `cli.py` (`--base`, `--model`), plus `--port` and `--no-browser`.
+Ctrl+C in the terminal also quits. An Apply or Undo that is still moving files finishes first.
+Options as for `cli.py` (`--base`, `--model`), plus `--port`, `--browser` and `--no-browser` (no window at all,
+runs until Ctrl+C).
+
+To open it like any other app, make Start menu and desktop icons once:
+
+```
+.venv\Scripts\python.exe make_shortcut.py      # --no-desktop for the Start menu only
+```
+
+"Folder Assistant" works on your real folders and "Folder Assistant (test sandbox)" on the sandbox. They start the
+app with `pythonw.exe`, so no black console window opens; errors go to `~\.local-assistant\app.log` and a message
+box. Right-click one in the Start menu to pin it to Start or the taskbar. Run the script again if you move the
+project folder.
 
 Or double-click `Folder Assistant.bat`: it asks whether to use the test sandbox (Enter) or your real folders
-(n), then opens the window. For a desktop icon: right-click it > Send to > Desktop (create shortcut).
+(n), then opens the window and closes its own black window.
 
 ## Leftovers of uninstalled apps
 
@@ -155,7 +173,7 @@ small too. `set GPU_MEMORY_GB=8` (or `6`) picks the settings by hand.
 | `assistant/executor.py` | Preview, run (Recycle Bin for deletes), undo log in `~\.local-assistant\undo`; undo moves files back and restores deleted ones from the Recycle Bin (it reads the bin's `$I` entries; on Linux the trash's `.trashinfo` files). App folders of a leftover cleanup go to `~\.local-assistant\quarantine` instead |
 | `assistant/leftovers.py` | Leftovers of uninstalled apps: installed programs, one fact sheet per app folder, the model in parts of 25, the hard rules |
 | `cli.py` | Terminal chat |
-| `app.py`, `assistant/app.html`, `Folder Assistant.bat` | The app window: a page on 127.0.0.1 for the same request, a conversation with plans you can tick, apply and undo; the .bat opens it with a double-click |
+| `app.py`, `assistant/app.html`, `Folder Assistant.bat`, `make_shortcut.py` | The app window: a page on 127.0.0.1 for the same request, in a window of its own (or the browser), a conversation with plans you can tick, apply and undo; closing it quits the app and the model. The .bat opens it with a double-click, make_shortcut.py adds Start menu and desktop icons (`assistant/icon.ico`) |
 | `make_sandbox.py` | Fake messy folders for testing |
 
 ## Building the training data

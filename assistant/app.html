@@ -495,12 +495,24 @@ async function api(path, body = {}) {
   return r.json();
 }
 
+// In the browser, closing the page's last tab quits the app and stops the model. The tab checks in now and every
+// 20 s, and says goodbye when it closes; a reload checks in again right away, so the app keeps running.
+const TAB = Math.random().toString(36).slice(2);
+function checkIn(closing) {
+  fetch("/api/tab", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", "X-Token": TOKEN },
+                      body: JSON.stringify({ id: TAB, closing }) }).catch(() => {});
+}
+checkIn(false);
+setInterval(() => checkIn(false), 20000);
+addEventListener("pagehide", () => checkIn(true));
+addEventListener("pageshow", e => { if (e.persisted) checkIn(false); });  // back from the browser's page cache
+
 const main = document.getElementById("main"), input = document.getElementById("request");
 const sendBtn = document.getElementById("send"), undoBtn = document.getElementById("undo");
 const compose = document.getElementById("compose"), pageTitle = document.getElementById("page-title");
 let info = null, busy = false, page = "assistant", stopped = false;
 const restartNote = infoBar("critical", "Restart the app.", "This window was updated, but the app that was already running is the old one. " +
-  "Close the black Folder Assistant window (or press Ctrl+C in it), then open Folder Assistant.bat again.");
+  "Close Folder Assistant (and its black window, if there is one), then open it again.");
 
 function setBusy(on) { busy = on; sendBtn.disabled = undoBtn.disabled = on || stopped; }
 function notAnswering(e) { return infoBar("critical", "The app is not answering.", "Is app.py still running? " + e.message); }
@@ -680,7 +692,8 @@ function aboutPage() {
     row(glyph("folder", 20), "Folders", "Folder names point at " + info.base + "." + (info.sandbox ? " This is the test sandbox: “Downloads” means sandbox\\Downloads, not your real folder." : "")),
     row(glyph("bin", 20), "Deleted files", "Deletes go to the Recycle Bin. Undo last run puts everything back, deleted files too."),
     row(glyph("lock", 20), "Privacy", "Everything happens on this PC. Your files are read here and never sent anywhere."),
-    row(glyph("info", 20), "Version", "App version " + info.version)];
+    row(glyph("info", 20), "Version", "App version " + info.version + ". Closing this " + (info.window ? "window" : "tab") +
+      " quits the app and stops the model, so nothing keeps running or holds your graphics card.")];
   return el("div", { class: "fx-stack" }, rows.filter(Boolean).map(r => card(r)));
 }
 
@@ -1323,7 +1336,7 @@ undoBtn.addEventListener("click", undo);
 drawWho();
 api("/api/info").then(r => {
   info = r;
-  if (r.version !== 7) {  // the window is new but the app running in the background is not
+  if (r.version !== 8) {  // the window is new but the app running in the background is not
     stopped = true;
     setBusy(true);
     return go(page);
