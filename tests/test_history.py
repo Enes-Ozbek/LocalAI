@@ -1,6 +1,8 @@
 """The History page: each request is saved with when, how long and what it planned; Apply adds what really
 changed and Undo marks it undone, with a scripted model."""
 
+from pathlib import Path
+
 import app as app_module
 from assistant import history
 from conftest import reply
@@ -20,7 +22,7 @@ def test_a_plan_is_saved_and_apply_adds_what_changed(base, model):
     a = app_module.App(base, model=None)
     out = a.run("organise downloads/new folder1")
     [e] = a.past()["entries"]
-    assert e["kind"] == "organize" and e["status"] == "planned" and e["folder"] == "Downloads/New folder1"
+    assert e["kind"] == "organize" and e["status"] == "planned" and e["folder"] == str(Path("Downloads/New folder1"))
     assert e["text"] == "organise downloads/new folder1" and e["seconds"] >= 0 and e["at"] > 0
     assert e["planned"] | {"deleted_kb": 0} == {"moved": 1, "renamed": 1, "deleted": 1, "deleted_kb": 0}
     size_kb = round((base / "Downloads/New folder1/SteamSetup.exe").stat().st_size / 1024)
