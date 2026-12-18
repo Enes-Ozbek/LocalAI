@@ -136,6 +136,8 @@ def _server_ready(server: str = None) -> bool:
 def start():
     """Loads the model now, when the app opens, so it is ready for the first request. A failure is kept for status()
     instead of raised: the app still opens, and the first request tries again and shows the reason."""
+    if not _state["ready"]:  # the window can open before the first health check answers: say "loading" from now
+        _state.update(loading=True, error="")
     try:
         _ensure_server() if BACKEND == "llama-server" else _ensure_ollama()
     except RuntimeError:  # the reason is in _state for the page
