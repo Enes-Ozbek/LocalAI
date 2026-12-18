@@ -11,6 +11,7 @@ Search requests ('find my CV') list files; the ones you tick can then be deleted
 """
 
 import argparse
+import base64
 import json
 import os
 import secrets
@@ -28,9 +29,10 @@ from assistant import agent, eta, executor, gpu, history, llm, safety, scanner
 
 PAGE = Path(__file__).resolve().parent / "assistant" / "app.html"
 ICON = PAGE.with_name("icon.ico")
+LOGO = PAGE.with_name("logo.svg")  # the app's logo; icon.ico is made from it
 DATA = Path.home() / ".local-assistant"  # the window's saved settings, and the log when there is no console
 MAX_LISTED = 2000  # files of the folder sent to the page for the After window
-VERSION = 9        # the page checks it: an app started before an update serves the new page with old code
+VERSION = 10       # the page checks it: an app started before an update serves the new page with old code
 TOKEN = secrets.token_urlsafe(16)  # only the page this app served can call the API
 EXAMPLES = [
     ("check files in my downloads/new folder1 and tell me what those are then organise them",
@@ -456,13 +458,15 @@ def handler(app: App, port: int):
         except Exception as e:  # show the error in the page instead of a broken connection
             return {"error": f"{type(e).__name__}: {e}"}
 
+    logo = "data:image/svg+xml;base64," + base64.b64encode(LOGO.read_bytes()).decode("ascii")  # inline: no extra route
+
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             if self.headers.get("Host") in hosts and self.path == "/show":  # opened a second time: show this one
                 return self._send(200, (b"window" if app.show() else b"browser"), "text/plain")
             if self.headers.get("Host") not in hosts or self.path != "/":
                 return self._send(404, b"Not found", "text/plain")
-            page = PAGE.read_text(encoding="utf-8").replace("__TOKEN__", TOKEN)
+            page = PAGE.read_text(encoding="utf-8").replace("__TOKEN__", TOKEN).replace("__LOGO__", logo)
             self._send(200, page.encode("utf-8"), "text/html; charset=utf-8")
 
         def do_POST(self):

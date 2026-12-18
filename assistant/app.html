@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Folder Assistant</title>
+<link rel="icon" type="image/svg+xml" href="__LOGO__">
 <script>
 // light or dark before anything is drawn: the last choice made with the button, else what Windows uses
 (function () {
@@ -88,6 +89,7 @@ body.fx { font-family: var(--font); font-size: 14px; line-height: 20px; color: v
 .fx-tag { padding: 0 6px; border-radius: 4px; background: var(--tag); color: var(--tag-text); font-size: 12px; line-height: 16px; white-space: nowrap; }
 .fx-who { display: flex; align-items: center; gap: 16px; padding: 12px 4px 20px; }
 .fx-avatar { position: relative; width: 64px; height: 64px; flex: none; border-radius: 50%; background: var(--accent-subtle); color: var(--accent); display: grid; place-items: center; }
+.fx-logo { display: block; flex: none; }
 .fx-avatar .badge { position: absolute; right: -2px; bottom: -2px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--base);
   display: grid; place-items: center; background: var(--text3); color: var(--base); }
 .fx-avatar .badge.ok { background: var(--success-icon); color: var(--success-glyph); }
@@ -378,6 +380,7 @@ label.fx-li:hover { background: var(--card-hover); }
 
 <script>
 const TOKEN = "__TOKEN__";
+const LOGO = "__LOGO__";  // assistant/logo.svg, put in by app.py
 
 // ---- icons: a folder, a file page with a coloured label band, the Recycle Bin (the app's own shapes)
 const SVG = "http://www.w3.org/2000/svg";
@@ -610,8 +613,9 @@ function retire(t) {
   if (t.onRetire) t.onRetire();
   t.reply.inert = true;
 }
+function logo(size) { return el("img", { class: "fx-logo", src: LOGO, width: size, height: size, alt: "" }); }
 function replyHead(seconds) {
-  return el("div", { class: "fx-replyhead" }, icon("folder", 20), el("b", {}, "Folder Assistant"), seconds ? el("span", {}, seconds) : null);
+  return el("div", { class: "fx-replyhead" }, logo(20), el("b", {}, "Folder Assistant"), seconds ? el("span", {}, seconds) : null);
 }
 function answer(t, seconds, ...nodes) { fill(t.reply, replyHead(seconds), nodes); }
 
@@ -1531,7 +1535,7 @@ undoBtn.addEventListener("click", undo);
 drawWho();
 api("/api/info").then(r => {
   info = r;
-  if (r.version !== 9) {  // the window is new but the app running in the background is not
+  if (r.version !== 10) {  // the window is new but the app running in the background is not
     stopped = true;
     setBusy(true);
     return go(page);

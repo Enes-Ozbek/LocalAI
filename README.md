@@ -196,7 +196,7 @@ compares the two ways on your card.
 | `assistant/history.py` | The History page's record: each request with when, how long and what it planned; Apply adds what really changed, Undo marks it undone. `~\.local-assistant\history.json` |
 | `assistant/leftovers.py` | Leftovers of uninstalled apps: installed programs, one fact sheet per app folder, the model in parts of 25, the hard rules |
 | `cli.py` | Terminal chat |
-| `app.py`, `assistant/app.html`, `Folder Assistant.bat`, `make_shortcut.py` | The app window: a page on 127.0.0.1 for the same request, in a window of its own (or the browser), a conversation with plans you can tick, apply and undo; closing it quits the app and the model. The .bat opens it with a double-click, make_shortcut.py adds Start menu and desktop icons (`assistant/icon.ico`) |
+| `app.py`, `assistant/app.html`, `Folder Assistant.bat`, `make_shortcut.py` | The app window: a page on 127.0.0.1 for the same request, in a window of its own (or the browser), a conversation with plans you can tick, apply and undo; closing it quits the app and the model. The .bat opens it with a double-click, make_shortcut.py adds Start menu and desktop icons (`assistant/icon.ico`, made from the logo `assistant/logo.svg`, which the window also shows) |
 | `make_sandbox.py` | Fake messy folders for testing |
 
 ## Building the training data
