@@ -98,7 +98,7 @@ class App:
         progress = self.progress or ("Loading the model on your GPU first. It starts when the app opens and takes "
                                      "a few seconds." if runtime["loading"] else "")
         running = job["result"] is None
-        estimate = eta.status(loading=runtime["loading"]) if running else None  # loading is shown on its own
+        estimate = eta.status(runtime["loading"], llm.decoded()) if running else None  # loading is shown on its own
         return {"id": job["id"], "text": job["text"], "running": running, "progress": progress,
                 "seconds": round(time.time() - job["started"]), "result": job["result"], "runtime": runtime,
                 "estimate": None if runtime["loading"] else estimate}
