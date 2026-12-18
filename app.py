@@ -24,7 +24,7 @@ from assistant import agent, executor, gpu, llm, safety, scanner
 
 PAGE = Path(__file__).resolve().parent / "assistant" / "app.html"
 MAX_LISTED = 2000  # files of the folder sent to the page for the After window
-VERSION = 6        # the page checks it: an app started before an update serves the new page with old code
+VERSION = 7        # the page checks it: an app started before an update serves the new page with old code
 TOKEN = secrets.token_urlsafe(16)  # only the page this app served can call the API
 EXAMPLES = [
     ("check files in my downloads/new folder1 and tell me what those are then organise them",
@@ -43,6 +43,7 @@ class App:
         self.base, self.model = base, model
         self.last = None  # the latest proposal, so Apply runs exactly what was shown
         self.found = []   # the latest search results: the page refers to them by number only
+        self.places = []  # the app folders of the latest cleanup, by row: [where it is, where the quarantine put it]
         self.progress = ""
         self.lock = threading.Lock()  # one model request or file change at a time
         self.job = None   # the latest request: it runs in the background and the page follows it with status()
@@ -97,6 +98,9 @@ class App:
         r = self.session.run(text, progress=self._progress)
         self.last = r if r.kind in ("proposal", "cleanup") else None
         self.found = r.matches if r.kind == "search" else []
+        if r.kind == "cleanup":  # rows in the order the page numbers them: the plan's steps, then the held-back ones
+            self.places = [[Path(s["src"]), None] for s in r.steps] + \
+                          [[r.folder / str(b.get("folder", "")), None] for b in r.blocked]
         return self._result(r) | {"matches": [{"i": i, **{k: m[k] for k in ("name", "where", "size_kb", "modified",
                                                                          "why", "snippet")}}
                                               for i, m in enumerate(self.found)]}
@@ -144,6 +148,22 @@ class App:
         else:
             webbrowser.open(path.parent.as_uri())
         return {"ok": True}
+
+    def open_folder(self, row) -> dict:
+        """Opens the app folder of one cleanup row in Explorer, so the user can look inside before ticking it.
+        After the cleanup a folder that went to the quarantine opens there (and where it was again after Undo).
+        Only folders inside the user's folder: the held-back rows carry a name the model wrote."""
+        if not isinstance(row, int) or not 0 <= row < len(self.places):
+            return {"error": "No such app folder."}
+        where, quarantined = self.places[row]
+        home = self.base.resolve()
+        if not where.resolve().is_relative_to(home) or where.resolve() == home:
+            return {"error": "That folder isn't inside your user folder, so I won't open it."}
+        path = where if where.is_dir() else quarantined if quarantined and quarantined.is_dir() else None
+        if path is None:
+            return {"error": f"{where.name} isn't there any more."}
+        show_folder(path)
+        return {"ok": True, "quarantine": path == quarantined}
 
     def _result(self, r, by_path: bool = False) -> dict:
         if r.kind == "cleanup":
@@ -196,6 +216,9 @@ class App:
         folder, kind, self.last = self.last.folder, self.last.kind, None  # a plan is applied at most once
         if kind == "cleanup":
             log, failed = executor.apply_cleanup(steps)
+            moved_to = {d["src"]: Path(d["dst"]) for d in json.loads(Path(log).read_text(encoding="utf-8"))}
+            for place in self.places:  # so Open folder still finds a folder that went to the quarantine
+                place[1] = moved_to.get(str(place[0]), place[1])
             gone = {f for f, _ in failed}
             done = [s for s in steps if s["folder"] not in gone]
             return {"cleanup": True, "moved": len(done), "freed_kb": sum(s["size_kb"] for s in done),
@@ -243,12 +266,21 @@ class App:
         return {"i": i, "action": action, "file": name, "target": str(target), "reason": s["reason"]} | where
 
 
+def show_folder(path: Path):
+    """Opens the folder itself in File Explorer, like a double-click (elsewhere: the file browser)."""
+    if os.name == "nt":
+        os.startfile(str(path))
+    else:
+        webbrowser.open(path.as_uri())
+
+
 def handler(app: App, port: int):
     hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
     routes = {"/api/info": lambda body: app.info(), "/api/run": lambda body: app.start(body.get("text", "").strip()),
               "/api/apply": lambda body: app.apply(body.get("selected", [])), "/api/undo": lambda body: app.undo(),
               "/api/act": lambda body: app.act(body.get("selected", []), body.get("action", ""), body.get("to", "")),
-              "/api/open": lambda body: app.open(body.get("i")), "/api/empty": lambda body: app.empty(),
+              "/api/open": lambda body: app.open(body.get("i")),
+              "/api/open_folder": lambda body: app.open_folder(body.get("row")), "/api/empty": lambda body: app.empty(),
               "/api/progress": lambda body: app.status()}
 
     def call(path, body):

@@ -1186,6 +1186,13 @@ function cleanupReply(r, t, seconds) {
                     ["cache", "Caches of installed apps", "Emptied; the folder stays and fills again when needed"],
                     ["ask", "Check these yourself", "Unticked: tick one only if you know it’s safe"]];
   t.onRetire = () => { if (!st.done && !st.gone) { st.gone = "retired"; draw(); } };
+  // opens the app folder in File Explorer, to look inside before ticking it (or in the quarantine after the cleanup)
+  const openLink = (row, folder) => el("button", { class: "fx-link", type: "button", "data-k": "o:" + row,
+    title: "Open " + folder + " in File Explorer", onclick: e => {
+      e.preventDefault();
+      api("/api/open_folder", { row }).then(x => { st.note = x.error ? infoBar("critical", "Couldn’t open the folder.", x.error) : null; draw(); })
+        .catch(e => { st.note = notAnswering(e); draw(); });
+    } }, "Open folder");
   function draw() {
     const locked = !!(st.done || st.gone);
     const picked = r.steps.filter(s => on.has(s.i));
@@ -1215,13 +1222,15 @@ function cleanupReply(r, t, seconds) {
           return el("li", {}, el("label", { class: "fx-li top" }, box, icon("folder", 22),
             el("span", { class: "body" }, el("span", { class: "nm", title: s.folder }, s.folder),
               el("span", { class: "meta" }, [s.app, size(s.size_kb), ago(s.last_change_days), s.reason].filter(Boolean).join(" · ")),
-              s.look ? el("span", { class: "look" }, "Look first: " + s.look) : null)));
+              s.look ? el("span", { class: "look" }, "Look first: " + s.look) : null),
+            openLink(s.i, s.folder)));
         }))));
     }
     if (r.blocked.length) secs.push(sec("Held back by the safety rules", el("span", { class: "n" }, plural(r.blocked.length, "folder"))),
-      card(el("ul", { class: "fx-list" }, r.blocked.map(b => el("li", {}, el("div", { class: "fx-li top" }, el("span", { class: "spacer" }), icon("folder", 22),
+      card(el("ul", { class: "fx-list" }, r.blocked.map((b, j) => el("li", {}, el("div", { class: "fx-li top" }, el("span", { class: "spacer" }), icon("folder", 22),
         el("span", { class: "body" }, el("span", { class: "nm", title: b.file }, b.file),
-          el("span", { class: "meta" }, [b.app, "stays: " + b.why].filter(Boolean).join(" · ")))))))));
+          el("span", { class: "meta" }, [b.app, "stays: " + b.why].filter(Boolean).join(" · "))),
+        openLink(r.steps.length + j, b.file)))))));
     let end;
     if (st.done) {
       const d = st.done;
@@ -1314,7 +1323,7 @@ undoBtn.addEventListener("click", undo);
 drawWho();
 api("/api/info").then(r => {
   info = r;
-  if (r.version !== 6) {  // the window is new but the app running in the background is not
+  if (r.version !== 7) {  // the window is new but the app running in the background is not
     stopped = true;
     setBusy(true);
     return go(page);

@@ -182,3 +182,22 @@ def test_training_conversations_match_what_the_app_sends(tmp_path):
                 assert all(m["score"] < leftovers.OWNED for m in f["closest_installed"])
             if it["verdict"] == "cache":
                 assert f["kinds"].get("cache_logs", 0) >= 2 * f["files"] / 3
+
+
+def test_open_folder_shows_the_app_folder_and_after_the_cleanup_its_quarantine(base, model, monkeypatch):
+    opened = []
+    monkeypatch.setattr(app_module, "show_folder", opened.append)
+    model(items(("AppData/Local/Docker", "leftover", "Docker", "not installed"),
+                ("../../Windows", "leftover", "Windows", "the model got it wrong")))
+    a = app_module.App(base, model=None)
+    out = a.run("find leftovers of apps I uninstalled")
+    assert [s["folder"] for s in out["steps"]] == ["AppData/Local/Docker"] and len(out["blocked"]) == 1
+    assert a.open_folder(0) == {"ok": True, "quarantine": False}
+    assert opened == [base / "AppData/Local/Docker"]
+    assert "isn't inside your user folder" in a.open_folder(1)["error"]  # a held-back name the model wrote
+    assert a.open_folder(2) == {"error": "No such app folder."} and a.open_folder("0") == {"error": "No such app folder."}
+    a.apply([0])
+    assert a.open_folder(0) == {"ok": True, "quarantine": True}
+    assert opened[-1].is_relative_to(executor.QUARANTINE_DIR) and opened[-1].name == "Docker"
+    a.undo()
+    assert a.open_folder(0)["quarantine"] is False and opened[-1] == base / "AppData/Local/Docker"
