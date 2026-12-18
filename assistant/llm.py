@@ -107,9 +107,17 @@ def decoded():
         with _opener().open(f"{SERVER}/slots", timeout=0.5) as resp:
             slots = json.loads(resp.read())
         busy = [s for s in slots if isinstance(s, dict) and s.get("is_processing")]
-        return sum(int((s.get("next_token") or {}).get("n_decoded") or 0) for s in busy) if busy else None
+        return sum(_n_decoded(s.get("next_token")) for s in busy) if busy else None
     except (OSError, ValueError, TypeError, AttributeError):
         return None
+
+
+def _n_decoded(next_token) -> int:
+    """A slot's tokens written so far. llama-server gives next_token as a list of one object (b11803, December
+    2026); older builds gave the object itself."""
+    if isinstance(next_token, list):
+        next_token = next_token[0] if next_token else None
+    return int((next_token or {}).get("n_decoded") or 0) if isinstance(next_token, dict) else 0
 
 
 def label(model=None) -> str:
@@ -168,7 +176,7 @@ def _ensure_server():
                 _spec.update(on=False, why="llama-server didn't start with it")
                 continue
             down = gpu.lower(gpu.active["setup"])
-            if down is None or OPTIONS["num_ctx"] <= down.context:
+            if down is None:
                 raise
             gpu.use(down, reason=f"llama-server didn't start with {OPTIONS['num_ctx']:,} tokens of context")
             _spec["on"] = None  # try the speed-up again with the smaller context

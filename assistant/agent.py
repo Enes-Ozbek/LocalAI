@@ -17,11 +17,12 @@ import os
 import re
 import time
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-from . import answers, eta, executor, filters, leftovers, llm, safety, scanner, search
+from . import answers, eta, executor, filters, leftovers, llm, parallel, safety, scanner, search
 from .schema import READ_TOOLS, SYSTEM_PROMPT, TOOLS, question_prompt, tool_result
 
 ASK_FOLDER = "Which folder do you mean? You can type its name or path, for example 'Downloads' or 'Desktop/new folder'."
@@ -36,6 +37,10 @@ ONLY_THESE = ("Error: the user only asked about {}. Leave the other files alone 
 NO_PLAN = "(I couldn't put together a usable plan this time. Please ask again.)"
 RETRIES = 2  # extra model calls when the model asks first or sends a plan that can't be read
 MAX_PARTS = 10  # at most 400 files per request on a 6 GB card, 800 with 8 GB or more
+# Parts at once (parallel.py measures how many help on this PC): part 1 always goes alone, so the folders it creates
+# are listed for every later part; after that parts go in rounds, and each round sees the folders of the rounds
+# before it. Two parts of one round can't see each other's new folders, so names that differ only in case,
+# spaces or a plural s are made one (_same_folder).
 # Most tokens the model may write for one part: plans take 40 to 85 a file, so this only stops a model that
 # keeps repeating itself, before it fills the whole context (minutes of writing for nothing)
 ANSWER_TOKENS_PER_FILE, ANSWER_TOKENS_BASE = 150, 1000
@@ -343,29 +348,45 @@ def run(user_text: str, base: Path = Path.home(), model: str = None, progress=No
         return Result("explain", note, folder=folder, seconds=seconds)
     lead = "\n\n".join(x for x in (lead, note) if x)
     planned = scanner.subfolders_of(folder)  # grows with the folders earlier parts created, so later parts reuse them
-    saids, changes, failed = [], [], []
-    for k, part in enumerate(parts, 1):
-        eta.plan("part", files=len(part), later=sum(eta.guess("part", files=len(p)) for p in parts[k:]))
+    saids, changes, failed = [None] * len(parts), [], []
+    rounds = _rounds(len(parts), parallel.parts(progress) if len(parts) > 2 else 1)
+    for r, ks in enumerate(rounds):
+        files = sum(len(parts[k]) for k in ks)
+        eta.plan("part", files=files,
+                 later=sum(eta.guess("part", files=sum(len(parts[k]) for k in later)) for later in rounds[r + 1:]))
         if progress and len(parts) > 1:
-            progress(f"Looking at part {k} of {len(parts)} ({len(part)} files).")
-        facts = scanner.scan(folder, display, files=part, duplicate_of=duplicate_of, subfolders=list(planned))
-        said, got, secs = _plan_part(messages + [{"role": "tool", "tool_name": "inspect_folder",
-                                                  "content": tool_result(facts)}],
-                                     facts, folder, display, base, user_text, model)
-        seconds += secs
+            which = " and ".join(str(k + 1) for k in ks)
+            progress(f"Looking at part{'s' if len(ks) > 1 else ''} {which} of {len(parts)} ({files} files).")
+        jobs = []
+        for k in ks:
+            facts = scanner.scan(folder, display, files=parts[k], duplicate_of=duplicate_of, subfolders=list(planned))
+            jobs.append((messages + [{"role": "tool", "tool_name": "inspect_folder", "content": tool_result(facts)}],
+                         facts, folder, display, base, user_text, model))
+        t = time.perf_counter()
+        if len(jobs) == 1:
+            results = [_plan_part(*jobs[0])]
+        else:
+            with ThreadPoolExecutor(len(jobs)) as pool:
+                results = list(pool.map(lambda job: _plan_part(*job), jobs))
         if warm:
-            eta.learn("part", sum(secs), files=len(part))
-        saids.append(said)
-        if got is None:
-            failed.append(k)
-            continue
-        changes += got
-        for c in got:
-            to = isinstance(c, dict) and c.get("action") == "move" and str(c.get("to_folder") or "")
-            top = to and to.replace("\\", "/").strip("/ ").split("/")[0]
-            if top and top.lower() not in {p.lower() for p in planned} \
-                    and not _other_folder(to, folder, base, user_text):
-                planned.append(top)
+            eta.learn("part", time.perf_counter() - t, files=files)
+        for k, (said, got, secs) in zip(ks, results):
+            seconds += secs
+            saids[k] = said
+            if got is None:
+                failed.append(k + 1)
+                continue
+            changes += got
+            for c in got:
+                to = isinstance(c, dict) and c.get("action") == "move" and str(c.get("to_folder") or "")
+                top = to and to.replace("\\", "/").strip("/ ").split("/")[0]
+                if not top or _other_folder(to, folder, base, user_text):
+                    continue
+                same = next((p for p in planned if _same_folder(p, top)), None)
+                if same is None:
+                    planned.append(top)
+                elif same != top:  # 'invoices' or 'Invoice' from a part that ran next to the one that made 'Invoices'
+                    c["to_folder"] = same + to.replace("\\", "/").strip("/ ")[len(top):]
     text = _join(lead, saids)
     if len(failed) == len(parts) and safety.wants_changes(user_text):
         return Result("explain", f"{text}\n\n{NO_PLAN}".strip(), folder=folder, seconds=seconds)
@@ -379,6 +400,21 @@ def run(user_text: str, base: Path = Path.home(), model: str = None, progress=No
     allowed, blocked = _check(changes, sheets, folder, folder_name, base, user_text, picked)
     return Result("proposal", text, folder=folder, steps=executor.plan_steps(folder, allowed),
                   blocked=blocked, seconds=seconds)
+
+
+def _rounds(n: int, parallel: int) -> list:
+    """Which parts run together: [[0], [1, 2], [3, 4], ...] for two at once, [[0], [1], [2], ...] for one."""
+    if parallel <= 1 or n <= 1:
+        return [[k] for k in range(n)]
+    return [[0]] + [list(range(k, min(k + parallel, n))) for k in range(1, n, parallel)]
+
+
+def _same_folder(a: str, b: str) -> bool:
+    """'Invoices', 'invoices', 'Invoice' and 'in voices' name the same new folder."""
+    def key(name):
+        k = re.sub(r"[\W_]+", "", name.lower())
+        return k[:-1] if len(k) > 3 and k.endswith("s") else k
+    return key(a) == key(b)
 
 
 def _plan_part(messages: list, facts: dict, folder: Path, display: str, base: Path, user_text: str,

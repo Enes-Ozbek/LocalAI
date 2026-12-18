@@ -174,6 +174,15 @@ can't start with it starts without it. Each part's answer is also capped at 1,00
 that keeps repeating itself stops early. `python bench/speed.py` times one part with and without the speed-up and
 lists any file planned differently.
 
+**Parts at once** (`parallel.py`, off by default). llama.cpp can work on several requests at once on any GPU, but
+on the RX 5600 XT it was slower (a 4-part request: 247 s with 2 at once, 212 s with the speed-up one at a time) and
+24 of 87 files went to other folders, because parts that run side by side can't reuse each other's new folder
+names. `set PARALLEL_PARTS=2` (up to 2 on 6 GB, 3 on 8 GB, 4 on 12 GB or more) runs that many at once, and
+`set PARALLEL_PARTS=auto` times 1, 2, ... once per PC (a minute or two) and keeps the most that is at least 15%
+faster than one fewer. Part 1 always goes alone, so its folders are listed for every later part, and folder names
+from one round that differ only in case, spaces or a plural s are made one. `python bench/parallel_check.py`
+compares the two ways on your card.
+
 | File | What it does |
 | --- | --- |
 | `assistant/schema.py` | System prompt and the 4 tools the model sees (shared with the training data) |

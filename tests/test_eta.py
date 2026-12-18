@@ -100,7 +100,7 @@ class FakeLlamaServer(BaseHTTPRequestHandler):
     decoded = 0
 
     def do_GET(self):
-        body = [{"id": 0, "is_processing": True, "next_token": {"n_decoded": self.decoded}},
+        body = [{"id": 0, "is_processing": True, "next_token": [{"n_decoded": self.decoded}]},  # b11803: a list
                 {"id": 1, "is_processing": False, "next_token": {"n_decoded": 999}}] if self.path == "/slots" else {}
         self._send(body)
 
@@ -157,3 +157,24 @@ def test_the_page_gets_the_estimate_while_the_request_runs(base, model, monkeypa
         time.sleep(0.1)
     st = a.status()
     assert not st["running"] and st["estimate"] is None
+
+
+def test_two_parts_at_once_are_learned_as_one_call(clock, monkeypatch):
+    """Parts at once (parallel.py): both calls overlap; what they wrote, and how fast together, is learned when
+    the second one ends."""
+    learned = []
+    monkeypatch.setattr(eta, "_learn_call", lambda what, files, written, speed: learned.append((files, written, speed)))
+    eta.begin()
+    eta.plan("part", files=80)
+    eta.call_begin()
+    eta.call_begin()
+    eta.call_end(1500, 19.0)
+    assert learned == [] and eta._job["call"] is not None  # the other part still writes: the bar keeps following it
+    eta.call_end(1400, 18.0)
+    assert learned == [(80, 2900, 37.0)] and eta._job["call"] is None
+    eta.end()
+
+
+def test_slots_next_token_is_read_as_a_list_or_an_object():
+    assert llm._n_decoded([{"n_decoded": 12}]) == 12 and llm._n_decoded({"n_decoded": 7}) == 7
+    assert llm._n_decoded([]) == 0 and llm._n_decoded(None) == 0 and llm._n_decoded("x") == 0

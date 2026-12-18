@@ -30,8 +30,10 @@ def pytest_configure(config):
 
 
 @pytest.fixture(autouse=True)
-def small_gpu_setup():
-    """Every test starts with the 6 GB settings (40 files per part), whatever card the machine running it has."""
+def small_gpu_setup(monkeypatch):
+    """Every test starts with the 6 GB settings (40 files per part), whatever card the machine running it has, and
+    one part at a time, as the app does unless PARALLEL_PARTS is set (test_parallel.py tests parts at once)."""
+    monkeypatch.delenv("PARALLEL_PARTS", raising=False)
     gpu.use(gpu.SMALL, reason="")
     yield
     gpu.use(gpu.SMALL, reason="")

@@ -138,7 +138,7 @@ def test_a_model_that_cant_start_with_the_longer_context_starts_with_less(launch
     assert gpu.active["setup"] == gpu.SMALL and scanner.MAX_FILES == 40 and "32,768" in gpu.active["reason"]
 
 
-def test_a_6_gb_card_that_cant_hold_16k_falls_back_to_8k(launched, monkeypatch):
+def test_a_6_gb_card_that_cant_hold_more_falls_back_to_8k(launched, monkeypatch):
     monkeypatch.setenv("FAKE_SERVER_MAX_CONTEXT", "8192")
     llm.start()
     assert [c[c.index("-c") + 1] for c in launched] == ["16384", "8192"] and llm.status()["ready"]
