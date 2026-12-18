@@ -162,10 +162,7 @@ class App:
         path = where if where.is_dir() else quarantined if quarantined and quarantined.is_dir() else None
         if path is None:
             return {"error": f"{where.name} isn't there any more."}
-        if os.name == "nt":
-            os.startfile(str(path))  # opens the folder itself, like a double-click in Explorer
-        else:
-            webbrowser.open(path.as_uri())
+        show_folder(path)
         return {"ok": True, "quarantine": path == quarantined}
 
     def _result(self, r, by_path: bool = False) -> dict:
@@ -267,6 +264,14 @@ class App:
         else:
             target = dst.relative_to(folder) if dst.is_relative_to(folder) else dst  # full path when it leaves the folder
         return {"i": i, "action": action, "file": name, "target": str(target), "reason": s["reason"]} | where
+
+
+def show_folder(path: Path):
+    """Opens the folder itself in File Explorer, like a double-click (elsewhere: the file browser)."""
+    if os.name == "nt":
+        os.startfile(str(path))
+    else:
+        webbrowser.open(path.as_uri())
 
 
 def handler(app: App, port: int):
