@@ -35,7 +35,7 @@
   --folder: #f9c952; --folder-back: #e8a93a; --folder-edge: #c98a1a; --file-paper: #ffffff; --file-edge: #8a8a8a;
   --type-pdf: #c42b1c; --type-image: #1e7a45; --type-doc: #1f5fc4; --type-app: #5a5f67; --type-text: #77680f; --on-type: #ffffff;
   --n-chat: #0f6cbd; --n-chat2: #62abf5; --n-find: #0b7a75; --n-find2: #3cc0b5; --n-apps: #c45a12; --n-apps2: #f59b45;
-  --n-about: #5b6b7f; --n-about2: #a2b1c4;
+  --n-about: #5b6b7f; --n-about2: #a2b1c4; --n-hist: #6b45b8; --n-hist2: #b59cf0;
   color-scheme: light;
 }
 /* dark: set by the script above from the theme button, or from Windows when it was never pressed */
@@ -56,7 +56,7 @@
   --folder: #edbe4f; --folder-back: #c99a2e; --folder-edge: #a27b1e; --file-paper: #343434; --file-edge: #9d9d9d;
   --type-pdf: #ff9c92; --type-image: #7fd8a3; --type-doc: #9cc1ff; --type-app: #c9c9c9; --type-text: #e2d488; --on-type: #202020;
   --n-chat: #4ca3f0; --n-chat2: #9fd0ff; --n-find: #2fb3a8; --n-find2: #8fe3da; --n-apps: #e5822f; --n-apps2: #ffc07e;
-  --n-about: #8a9bb0; --n-about2: #c5d1de;
+  --n-about: #8a9bb0; --n-about2: #c5d1de; --n-hist: #a98af2; --n-hist2: #d9cbfc;
   color-scheme: dark;
 }
 html, body { margin: 0; min-height: 100%; }
@@ -284,6 +284,19 @@ label.fx-li:hover { background: var(--card-hover); }
 .fx-li .snippet { font-size: 12px; line-height: 16px; color: var(--text2); font-style: italic; overflow-wrap: anywhere; }
 .fx-li .look { font-size: 12px; line-height: 16px; color: var(--caution-icon); overflow-wrap: anywhere; }
 :root[data-theme="dark"] .fx-li .look { color: var(--caution-icon); }
+/* History: what the assistant did in all, then each request by day */
+.fx-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 4px; }
+.fx-stat { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fx-stat .k { display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; color: var(--text2); }
+.fx-stat .k .fx-g { color: var(--accent); }
+.fx-stat .k.bin .fx-g { color: var(--bin); }
+.fx-stat .v { margin-top: 6px; font-family: var(--font-display); font-size: 28px; line-height: 36px; font-weight: 600; }
+.fx-stat .s { font-size: 12px; line-height: 16px; color: var(--text2); overflow-wrap: anywhere; }
+.fx-li .when { flex: none; display: flex; flex-direction: column; align-items: flex-end; font-size: 12px; line-height: 16px; color: var(--text2); white-space: nowrap; }
+.fx-li .when .fx-link { font-size: 12px; margin-top: 2px; }
+.fx-li > .fx-g { margin-top: 2px; color: var(--text2); }
+.fx-li > .fx-g.ok { color: var(--accent); }
+.fx-li > .fx-g.bin { color: var(--bin); }
 .fx-listhead { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 16px; border-bottom: 1px solid var(--divider); }
 .fx-listhead b { font-weight: 600; }
 .fx-listmore { padding: 12px 16px; border-top: 1px solid var(--divider); font-size: 12px; line-height: 16px; color: var(--text2); }
@@ -330,6 +343,9 @@ label.fx-li:hover { background: var(--card-hover); }
       <button class="fx-navitem" type="button" data-page="find" aria-label="Find files" title="Find files">
         <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="var(--n-find2)"/><circle cx="8.5" cy="8.5" r="3.3" fill="var(--n-find)" opacity=".35"/><path d="M12.6 12.6l4.6 4.6" stroke="var(--n-find)" stroke-width="2.6" stroke-linecap="round"/></svg>
         <span>Find files</span></button>
+      <button class="fx-navitem" type="button" data-page="history" aria-label="History" title="History">
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="var(--n-hist2)"/><path d="M10 5.6V10l3 2" stroke="var(--n-hist)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+        <span>History</span></button>
       <button class="fx-navitem" type="button" data-page="apps" aria-label="Clean up apps" title="Clean up apps">
         <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2.5" y="2.5" width="6.5" height="6.5" rx="1.6" fill="var(--n-apps)"/><rect x="11" y="2.5" width="6.5" height="6.5" rx="1.6" fill="var(--n-apps2)"/><rect x="2.5" y="11" width="6.5" height="6.5" rx="1.6" fill="var(--n-apps2)"/><path d="M12 12l5 5M17 12l-5 5" stroke="var(--n-apps)" stroke-width="2" stroke-linecap="round"/></svg>
         <span>Clean up apps</span></button>
@@ -415,7 +431,8 @@ const GLYPHS = {
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   chip: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>',
-  x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>', dots: '<path d="M6 12h.1M12 12h.1M18 12h.1"/>'
+  x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>', dots: '<path d="M6 12h.1M12 12h.1M18 12h.1"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'
 };
 function glyph(name, size = 16) {
   const s = document.createElementNS(SVG, "svg");
@@ -519,7 +536,7 @@ function setBusy(on) { busy = on; sendBtn.disabled = undoBtn.disabled = on || st
 function notAnswering(e) { return infoBar("critical", "The app is not answering.", "Is app.py still running? " + e.message); }
 
 // ---- pages: the navigation pane on the left
-const TITLES = { assistant: "Assistant", find: "Find files", apps: "Clean up apps", about: "About" };
+const TITLES = { assistant: "Assistant", find: "Find files", history: "History", apps: "Clean up apps", about: "About" };
 function go(name) {
   page = name;
   for (const b of document.querySelectorAll(".fx-navitem")) {
@@ -530,6 +547,7 @@ function go(name) {
   if (stopped) fill(main, restartNote);
   else if (name === "assistant") fill(main, turns.length ? thread : homeView());
   else if (name === "find") fill(main, findPage());
+  else if (name === "history") fill(main, historyPage());
   else if (name === "apps") fill(main, appsPage());
   else fill(main, aboutPage());
   if (name !== "assistant") window.scrollTo(0, 0);
@@ -677,6 +695,123 @@ function appsPage() {
         el("span", { class: "fx-d" }, "Only the folders that app left behind")), name, button("Look", one))),
       card(el("div", { class: "fx-row wrap" }, glyph("lock", 20), el("div", { class: "fx-tx" }, el("span", { class: "fx-t" }, "Quarantine"), qText), emptyBtn))),
     el("p", { class: "fx-caption" }, "Results show in Assistant. Windows, Microsoft and the folders of installed programs are never touched.")];
+}
+
+// ---- History: what each past request was, when, how long it took and what it changed
+function duration(seconds) {
+  seconds = Math.round(seconds || 0);
+  if (seconds < 60) return seconds + " s";
+  const h = Math.floor(seconds / 3600), m = Math.floor(seconds % 3600 / 60), s = seconds % 60;
+  return h ? h + " h " + (m ? m + " min" : "") : m + " min" + (s && m < 10 ? " " + s + " s" : "");
+}
+function dayOf(at) {
+  const d = new Date(at * 1000), today = new Date();
+  const days = Math.round((new Date(today.toDateString()) - new Date(d.toDateString())) / 86400000);
+  return days === 0 ? "Today" : days === 1 ? "Yesterday"
+    : d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: d.getFullYear() === today.getFullYear() ? undefined : "numeric" });
+}
+function changeWords(n, plan) {  // what a run did, "moved 4, renamed 2 and deleted 3 files (12 MB ...)", or a plan would do
+  if (!n) return "";
+  if (n.app_folders != null) return (plan ? "clean up " : "cleaned up ") + plural(n.app_folders, "app folder") + " (" + size(n.app_kb) + ")";
+  const [mv, rn, dl] = plan ? ["move ", "rename ", "delete "] : ["moved ", "renamed ", "deleted "];
+  const parts = [n.moved ? mv + n.moved : "", n.renamed ? rn + n.renamed : "", n.deleted ? dl + n.deleted : ""].filter(Boolean);
+  const total = (n.moved || 0) + (n.renamed || 0) + (n.deleted || 0);
+  return parts.length ? andList(parts) + (total === 1 ? " file" : " files") + (n.deleted ? " (" + size(n.deleted_kb) + " to the Recycle Bin)" : "") : "";
+}
+function pastRow(e) {
+  const where = e.folder ? " in " + e.folder : "";
+  let ic = "spark", cls = "", what = "", tag = null;
+  if ((e.kind === "organize" || e.kind === "cleanup") && e.status !== "done") {
+    const n = e.done || e.planned || {};
+    ic = e.kind === "cleanup" ? "app" : n.deleted && !n.moved && !n.renamed ? "bin" : "sort";
+    if (e.status === "applied" || e.status === "undone") {
+      cls = e.status === "undone" ? "" : ic === "bin" ? "bin" : "ok";
+      what = upper1(changeWords(e.done)) + (e.kind === "cleanup" ? " into the quarantine" : where) +
+             (e.done && e.done.failed ? ", " + e.done.failed + " couldn’t be moved" : "") + ".";
+      if (e.status === "undone") tag = el("span", { class: "fx-tag", title: "Undo put everything back" }, "Undone");
+    } else {
+      what = "The plan was to " + changeWords(e.planned, true) + where + ". Not applied, so nothing changed.";
+      tag = el("span", { class: "fx-tag" }, "Not applied");
+    }
+  } else if (e.kind === "cleanup") {
+    ic = "app"; what = "Found no leftovers of uninstalled apps.";
+  } else if (e.kind === "search") {
+    ic = "search"; what = (e.found ? "Found " + plural(e.found, "file") : "Found nothing") + where + ".";
+  } else if (e.kind === "question") {
+    ic = "ask"; what = "Answered a question" + where + ".";
+  } else if (e.kind === "answer") {
+    ic = "files"; what = e.folder ? "Explained the files" + where + ". Nothing to change." : "Answered without changing anything.";
+  } else if (e.kind === "asked") {
+    ic = "ask"; what = "Asked you which folder or what you meant.";
+  } else if (e.kind === "refused") {
+    ic = "lock"; what = "Refused: it would touch a protected folder or wasn’t about files.";
+  } else {
+    ic = "x"; what = "Didn’t finish.";
+  }
+  const time = new Date(e.at * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const took = (e.seconds || 0) + (e.apply_seconds || 0);
+  const again = !e.picked && !busy ? el("button", { class: "fx-link", type: "button", title: "Send this request again",
+    onclick: () => send(e.text) }, "Run again") : null;
+  const mark = glyph(ic, 20);
+  if (cls) mark.classList.add(cls);
+  return el("li", {}, el("div", { class: "fx-li top" }, mark,
+    el("span", { class: "body" }, el("span", { class: "nm", title: e.text }, e.picked ? e.text : "“" + e.text + "”"),
+      el("span", { class: "meta" }, what)),
+    tag, el("span", { class: "when" }, el("span", { title: new Date(e.at * 1000).toLocaleString() }, time),
+      el("span", { title: e.apply_seconds ? "The model took " + duration(e.seconds) + ", the changes " + duration(e.apply_seconds) : "How long it took" }, duration(took)),
+      again)));
+}
+let historyView = "changes";
+function historyPage() {
+  const box = el("div", {}, el("p", { class: "fx-intro" }, "Loading your history…"));
+  api("/api/history").then(h => { if (page === "history") fill(box, historyBody(h)); })
+    .catch(e => fill(box, notAnswering(e)));
+  return box;
+}
+function historyBody(h) {
+  if (h.error) return infoBar("critical", "The history couldn’t be read.", h.error);
+  const t = h.totals, all = h.entries;
+  if (!all.length) return [el("p", { class: "fx-intro" }, "Every request you send shows up here: when, how long it took and what it changed."),
+    infoBar("note", "No history yet.", "Send a request on the Assistant page, and it appears here.")];
+  const since = new Date(t.since * 1000).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+  const stat = (ic, label, value, sub, cls = "") => card(el("div", { class: "fx-stat" },
+    el("span", { class: "k " + cls }, glyph(ic, 16), label), el("span", { class: "v" }, value), sub ? el("span", { class: "s" }, sub) : null));
+  const organised = t.moved + t.renamed;
+  const stats = el("div", { class: "fx-stats" },
+    stat("sort", "Files organised", String(organised), organised ? andList([t.moved ? t.moved + " moved" : "", t.renamed ? t.renamed + " renamed" : ""].filter(Boolean)) : "Moved or renamed"),
+    stat("bin", "Files deleted", String(t.deleted), t.deleted ? size(t.deleted_kb) + " to the Recycle Bin" : "Sent to the Recycle Bin", "bin"),
+    stat("app", "App folders cleaned", String(t.app_folders), t.app_folders ? size(t.app_kb) + " of leftovers" : "Leftovers of uninstalled apps"),
+    stat("clock", "Time working", duration(t.seconds), plural(t.requests, "request") + ", " + plural(t.runs, "run") + " applied"));
+  const seg = el("div", { class: "fx-seg", role: "group", "aria-label": "Show" }, [["changes", "Changes"], ["all", "Everything"]].map(([k, label]) =>
+    el("button", { type: "button", "aria-pressed": String(historyView === k), onclick: () => { historyView = k; fill(main, historyBody(h)); } }, label)));
+  const shown = historyView === "all" ? all : all.filter(e => e.status === "applied" || e.status === "undone");
+  const days = [];
+  for (const e of shown) {
+    const d = dayOf(e.at);
+    if (!days.length || days[days.length - 1][0] !== d) days.push([d, []]);
+    days[days.length - 1][1].push(e);
+  }
+  const clearBtn = button("Clear history", null, "", "bin");
+  let sure = false;
+  clearBtn.addEventListener("click", async () => {
+    if (busy) return;
+    if (!sure) { sure = true; fill(clearBtn, glyph("bin"), "Clear all " + plural(all.length, "entry", "entries") + "? Click again"); return; }
+    try {
+      const x = await api("/api/history_clear");
+      if (x.error) return fill(clearBtn, "Not cleared: " + x.error);
+      go("history");
+    } catch (e) { fill(clearBtn, "The app is not answering"); }
+  });
+  return [
+    el("p", { class: "fx-intro" }, "What I did for you since " + since + ". Undone runs and plans you didn’t apply don’t count."),
+    stats,
+    el("div", { class: "fx-sec" }, el("h3", {}, historyView === "all" ? "Every request" : "Runs that changed files"), seg),
+    days.length ? days.map(([d, list]) => [sec(d, el("span", { class: "n" }, plural(list.length, historyView === "all" ? "request" : "run"))),
+      card(el("ul", { class: "fx-list" }, list.map(pastRow)))])
+      : infoBar("note", "Nothing changed yet.", "None of your " + plural(all.length, "request") + " changed files. Everything shows them all.",
+          button("Show everything", () => { historyView = "all"; fill(main, historyBody(h)); })),
+    el("div", { class: "fx-row wrap", style: "padding:24px 0 0;min-height:0" }, el("div", { class: "fx-tx" },
+      el("span", { class: "fx-d" }, "Kept on this PC only (.local-assistant in your home folder), the newest 1,000 requests.")), clearBtn)];
 }
 
 // ---- About
@@ -1388,7 +1523,7 @@ undoBtn.addEventListener("click", undo);
 drawWho();
 api("/api/info").then(r => {
   info = r;
-  if (r.version !== 8) {  // the window is new but the app running in the background is not
+  if (r.version !== 9) {  // the window is new but the app running in the background is not
     stopped = true;
     setBusy(true);
     return go(page);

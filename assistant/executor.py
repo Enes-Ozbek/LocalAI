@@ -123,11 +123,16 @@ def _missing_parents(path: Path) -> list:
     return missing
 
 
-def undo_last() -> str:
+def last_log():
+    """The undo log Undo would reverse next, or None."""
     logs = sorted(UNDO_DIR.glob("*.json")) if UNDO_DIR.exists() else []
-    if not logs:
+    return logs[-1] if logs else None
+
+
+def undo_last() -> str:
+    log = last_log()
+    if log is None:
         return "Nothing to undo."
-    log = logs[-1]
     steps = json.loads(log.read_text(encoding="utf-8"))
     restored, back, missing, gone = 0, 0, [], []
     for s in reversed(steps):

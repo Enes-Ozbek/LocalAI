@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT / "dataset"))
 os.environ["LLM_BACKEND"] = "ollama"  # never start llama-server from a test
 
 import make_sandbox  # noqa: E402
-from assistant import agent, eta, executor, gpu, llm, search  # noqa: E402
+from assistant import agent, eta, executor, gpu, history, llm, search  # noqa: E402
 
 
 @pytest.hookimpl(tryfirst=True)
@@ -44,6 +44,12 @@ def fresh_timings(tmp_path, monkeypatch):
     monkeypatch.setattr(eta, "FILE", tmp_path / "timings.json")
     monkeypatch.setattr(eta, "_learned", None)
     monkeypatch.setattr(eta, "_job", None)
+
+
+@pytest.fixture(autouse=True)
+def fresh_history(tmp_path, monkeypatch):
+    """Every test keeps its History page in its own folder."""
+    monkeypatch.setattr(history, "FILE", tmp_path / "history.json")
 
 
 @pytest.fixture

@@ -125,6 +125,7 @@ def test_the_page_api_checks_the_token_and_answers_errors_as_json(base):
         assert post("/api/open", b'{"i": 3}')[1] == {"error": "No such search result."}
         assert post("/api/act", b'{"selected": [1], "action": "delete"}')[1]["error"].startswith("No files")
         assert post("/api/undo")[1] == {"message": "Nothing to undo."}
+        assert post("/api/history")[1]["entries"] == [] and post("/api/history_clear")[1] == {"ok": True}
         with a.lock:  # a request is running: changes wait, the page can still ask how it is going
             assert post("/api/undo")[1]["busy"] and post("/api/apply")[1]["busy"]
             assert not post("/api/progress")[1]["running"]
