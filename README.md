@@ -62,8 +62,12 @@ graphics card. Opening it a second time brings the open window to the front. Wit
 the app about 15 seconds later (a reload doesn't: the page checks in again at once).
 
 The same assistant with a window, laid out like Windows 11 Settings: a pane on the left (the model and graphics
-card, a Find a file box, Assistant, Find files, Clean up apps, About) and the conversation on the right, with the
+card, a Find a file box, Assistant, Find files, History, Clean up apps, About) and the conversation on the right, with the
 request box along the bottom. Pick an example or type a request; Up and Down in the box bring back earlier ones.
+History lists every request by day: when it ran, how long it took and what it changed (files moved, renamed and
+sent to the Recycle Bin with their size, app folders cleaned up), with totals at the top. Plans you didn't apply show
+under Everything; Undo marks a run undone and it stops counting. It is kept in `~\.local-assistant\history.json`
+(the newest 1,000 requests) and Clear history empties it.
 A plan comes back as an answer built from its steps, not as text: one line on what it does ("I'd sort 55 files into 8
 new folders and send 15 to the Recycle Bin"), bars for what moves, what goes and what stays, the folder after the
 plan with one tile per folder (Now shows the file list instead), the deletes in groups (exact copies, downloads that
@@ -180,6 +184,7 @@ lists any file planned differently.
 | `assistant/answers.py` | The read-only tools for questions (list, summary, search) and the code answers used when the model doesn't look |
 | `assistant/search.py` | Search without the chat model: your user folders (wherever Windows keeps them, also in OneDrive) and their subfolders, or the folder the request names ("in downloads"). Scores the name, the folders and the first text of documents; with an embedding model also the meaning ("resume" finds a CV). Document text and meanings are kept in `~\.local-assistant\search.sqlite` |
 | `assistant/executor.py` | Preview, run (Recycle Bin for deletes), undo log in `~\.local-assistant\undo`; undo moves files back and restores deleted ones from the Recycle Bin (it reads the bin's `$I` entries; on Linux the trash's `.trashinfo` files). App folders of a leftover cleanup go to `~\.local-assistant\quarantine` instead |
+| `assistant/history.py` | The History page's record: each request with when, how long and what it planned; Apply adds what really changed, Undo marks it undone. `~\.local-assistant\history.json` |
 | `assistant/leftovers.py` | Leftovers of uninstalled apps: installed programs, one fact sheet per app folder, the model in parts of 25, the hard rules |
 | `cli.py` | Terminal chat |
 | `app.py`, `assistant/app.html`, `Folder Assistant.bat`, `make_shortcut.py` | The app window: a page on 127.0.0.1 for the same request, in a window of its own (or the browser), a conversation with plans you can tick, apply and undo; closing it quits the app and the model. The .bat opens it with a double-click, make_shortcut.py adds Start menu and desktop icons (`assistant/icon.ico`) |

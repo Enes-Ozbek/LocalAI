@@ -24,13 +24,13 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from assistant import agent, eta, executor, gpu, llm, safety, scanner
+from assistant import agent, eta, executor, gpu, history, llm, safety, scanner
 
 PAGE = Path(__file__).resolve().parent / "assistant" / "app.html"
 ICON = PAGE.with_name("icon.ico")
 DATA = Path.home() / ".local-assistant"  # the window's saved settings, and the log when there is no console
 MAX_LISTED = 2000  # files of the folder sent to the page for the After window
-VERSION = 8        # the page checks it: an app started before an update serves the new page with old code
+VERSION = 9        # the page checks it: an app started before an update serves the new page with old code
 TOKEN = secrets.token_urlsafe(16)  # only the page this app served can call the API
 EXAMPLES = [
     ("check files in my downloads/new folder1 and tell me what those are then organise them",
@@ -48,6 +48,7 @@ class App:
     def __init__(self, base: Path, model: str):
         self.base, self.model = base, model
         self.last = None  # the latest proposal, so Apply runs exactly what was shown
+        self.entry = None  # its entry in the history, so Apply can add what really changed
         self.found = []   # the latest search results: the page refers to them by number only
         self.places = []  # the app folders of the latest cleanup, by row: [where it is, where the quarantine put it]
         self.progress = ""
@@ -130,8 +131,10 @@ class App:
 
     def run(self, text: str) -> dict:
         self.progress = ""
+        started = time.time()
         r = self.session.run(text, progress=self._progress)
         self.last = r if r.kind in ("proposal", "cleanup") else None
+        self.entry = self._remember(text, r, started)
         self.found = r.matches if r.kind == "search" else []
         if r.kind == "cleanup":  # rows in the order the page numbers them: the plan's steps, then the held-back ones
             self.places = [[Path(s["src"]), None] for s in r.steps] + \
@@ -139,6 +142,49 @@ class App:
         return self._result(r) | {"matches": [{"i": i, **{k: m[k] for k in ("name", "where", "size_kb", "modified",
                                                                          "why", "snippet")}}
                                               for i, m in enumerate(self.found)]}
+
+    def _remember(self, text: str, r, started: float, picked: bool = False) -> int:
+        """Writes the request to the history: what kind it was, where, how long it took and what it planned.
+        picked: a plan for search results the user ticked, which can't be sent again as a request."""
+        details = {"picked": True} if picked else {}
+        if r.kind == "proposal":
+            kind = "organize" if r.steps else "answer"
+            if r.steps:
+                details["planned"] = self._count(r.steps)
+        elif r.kind == "cleanup":
+            kind = "cleanup"
+            if r.steps:
+                details["planned"] = {"app_folders": len(r.steps), "app_kb": sum(s["size_kb"] for s in r.steps)}
+        elif r.kind == "search":
+            kind, details["found"] = "search", len(r.matches)
+        elif r.tools or r.by_code:
+            kind = "question"
+        else:
+            kind = {"explain": "answer", "ask": "asked", "refuse": "refused"}.get(r.kind, "error")
+        folder = self._show(r.folder) if r.folder and r.kind != "cleanup" else ""
+        try:
+            return history.add(text, kind, started, time.time() - started, folder, **details)
+        except OSError as e:  # the history is a nice-to-have: never lose an answer over it
+            print(f"Couldn't save the history: {e}")
+            return None
+
+    @staticmethod
+    def _count(steps: list) -> dict:
+        """Moves, renames and deletes in a list of steps, and the size of the files that go to the Recycle Bin."""
+        n = {"moved": 0, "renamed": 0, "deleted": 0, "deleted_kb": 0}
+        for s in steps:
+            if s["op"] == "recycle":
+                n["deleted"] += 1
+                try:
+                    n["deleted_kb"] += Path(s["src"]).stat().st_size / 1024
+                except OSError:
+                    pass
+            elif Path(s["dst"]).parent == Path(s["src"]).parent:
+                n["renamed"] += 1
+            else:
+                n["moved"] += 1
+        n["deleted_kb"] = round(n["deleted_kb"])
+        return n
 
     def _progress(self, text: str):
         self.progress = text
@@ -169,6 +215,8 @@ class App:
             return {"error": f"Unknown action {action!r}."}
         r = agent.Result("proposal", text, folder=folder, steps=steps)
         self.last = r
+        label = "Delete the files I picked" if action == "delete" else f"Move the files I picked to {to}"
+        self.entry = self._remember(label, r, time.time(), picked=True)
         return self._result(r, by_path=True)
 
     def open(self, i) -> dict:
@@ -249,6 +297,7 @@ class App:
         if not steps:
             return {"error": "No changes are selected."}
         folder, kind, self.last = self.last.folder, self.last.kind, None  # a plan is applied at most once
+        entry, started = self.entry, time.time()
         if kind == "cleanup":
             log, failed = executor.apply_cleanup(steps)
             moved_to = {d["src"]: Path(d["dst"]) for d in json.loads(Path(log).read_text(encoding="utf-8"))}
@@ -256,15 +305,46 @@ class App:
                 place[1] = moved_to.get(str(place[0]), place[1])
             gone = {f for f, _ in failed}
             done = [s for s in steps if s["folder"] not in gone]
+            self._applied(entry, log, started, app_folders=len(done), app_kb=sum(s["size_kb"] for s in done),
+                          failed=len(failed))
             return {"cleanup": True, "moved": len(done), "freed_kb": sum(s["size_kb"] for s in done),
                     "failed": [{"folder": f, "why": w} for f, w in failed], "log": str(log),
                     "quarantine_days": executor.QUARANTINE_DAYS}
+        counted = self._count(steps)  # before: the deleted files' sizes can't be read once they are gone
         log = executor.apply(steps)
+        self._applied(entry, log, started, **counted)
         moved = sum(s["op"] == "move" for s in steps)
         return {"folder": self._show(folder), "moved": moved, "recycled": len(steps) - moved, "log": str(log)}
 
+    @staticmethod
+    def _applied(entry, log, started: float, **done):
+        if entry is None:
+            return
+        try:
+            history.applied(entry, log, time.time() - started, **done)
+        except OSError as e:
+            print(f"Couldn't save the history: {e}")
+
     def undo(self) -> dict:
-        return {"message": executor.undo_last()}
+        log = executor.last_log()
+        message = executor.undo_last()
+        if log is not None:
+            try:
+                history.undone(log)
+            except OSError as e:
+                print(f"Couldn't save the history: {e}")
+        return {"message": message}
+
+    @staticmethod
+    def past() -> dict:
+        """Past requests for the History page, newest first, and what the applied ones did in all."""
+        items = history.entries()
+        return {"entries": items, "totals": history.totals(items)}
+
+    @staticmethod
+    def clear_past() -> dict:
+        history.clear()
+        return {"ok": True}
 
     def empty(self) -> dict:
         """Empty now: the quarantined app folders are deleted for good (Undo can't bring them back after this)."""
@@ -367,7 +447,8 @@ def handler(app: App, port: int):
               "/api/act": lambda body: app.act(body.get("selected", []), body.get("action", ""), body.get("to", "")),
               "/api/open": lambda body: app.open(body.get("i")),
               "/api/open_folder": lambda body: app.open_folder(body.get("row")), "/api/empty": lambda body: app.empty(),
-              "/api/progress": lambda body: app.status(), "/api/tab": lambda body: app.tab(body)}
+              "/api/progress": lambda body: app.status(), "/api/tab": lambda body: app.tab(body),
+              "/api/history": lambda body: app.past(), "/api/history_clear": lambda body: app.clear_past()}
 
     def call(path, body):
         try:
@@ -395,7 +476,7 @@ def handler(app: App, port: int):
                 body = None
             if not isinstance(body, dict):
                 out = {"error": "The page sent something the app can't read. Reload the page."}
-            elif self.path in ("/api/info", "/api/progress", "/api/run", "/api/tab"):  # run starts in the background
+            elif self.path in ("/api/info", "/api/progress", "/api/run", "/api/tab", "/api/history"):  # run starts in the background
                 out = call(self.path, body)
             elif not app.lock.acquire(blocking=False):  # one model request or file change at a time
                 out = {"error": app.busy_text(), "busy": True}
