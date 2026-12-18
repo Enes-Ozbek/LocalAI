@@ -199,6 +199,7 @@ button.fx-row:hover { background: var(--card-hover); }
 .fx-progress { position: relative; height: 4px; margin: 0 16px 16px; border-radius: 2px; background: var(--track); overflow: hidden; }
 .fx-progress i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: inherit; background: var(--accent); transition: width .4s; }
 .fx-progress.indeterminate i { width: 30%; animation: fx-slide 1.4s ease-in-out infinite; }
+.fx-progress.estimated i { transition: width 1s linear; }
 @keyframes fx-slide { from { left: -30%; } to { left: 100%; } }
 @media (prefers-reduced-motion: reduce) { .fx-ring { animation-duration: 3s; } .fx-progress.indeterminate i { animation-duration: 4s; } }
 
@@ -737,7 +738,7 @@ async function follow(note, t) {
     card(el("div", { class: "fx-row" }, el("span", { class: "fx-ring", "aria-hidden": "true" }),
       el("div", { class: "fx-tx" }, el("span", { class: "fx-t" }, "Working on it"), step), clock), track),
     el("p", { class: "fx-caption" }, "This can take a minute or more for big folders. Nothing on disk changes until you press Apply."));
-  let misses = 0;
+  let misses = 0, shown = 0;
   while (me === following) {
     let st;
     try {
@@ -757,16 +758,38 @@ async function follow(note, t) {
       if (st.result.error) return answer(t, "", infoBar("critical", "Something went wrong.", st.result.error));
       return result(st.result, t);
     }
-    clock.textContent = st.seconds + " s";
     if (st.progress) step.textContent = st.progress;
-    // big folders go in parts and search reads documents: "part 2 of 4", "(40 of 120)" fill the bar
-    const m = /(\d+) of (\d+)/.exec(st.progress || "");
-    track.classList.toggle("indeterminate", !m);
-    bar.style.width = m ? Math.min(100, Math.max(4, 100 * (+m[1] - (/part/i.test(st.progress) ? 0.5 : 0)) / +m[2])) + "%" : "";
+    const share = estimated(st, shown);
+    shown = share ? share.percent : 0;
+    clock.textContent = share ? share.text : st.seconds + " s";
+    track.classList.toggle("indeterminate", !share);
+    track.classList.toggle("estimated", !!share);
+    bar.style.width = share ? share.percent.toFixed(1) + "%" : "";
+    if (share) track.setAttribute("aria-valuenow", Math.round(share.percent)); else track.removeAttribute("aria-valuenow");
     await pause(1000);
   }
 }
 function pause(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// How full the bar is. The app guesses how long the request takes from how long its earlier requests took on this
+// PC (eta.py), and sharpens the guess once it knows the folder's size and after each part. The bar never reaches
+// the end on its own: past 90% it slows down, so a request that takes longer than usual still moves a little.
+// It never goes back either: when a bigger folder than expected makes the guess longer, the rest of the bar is
+// spread over the time left. Search reading documents counts them instead: "(40 of 120)".
+function estimated(st, shown) {
+  const counted = /\((\d+) of (\d+)\)/.exec(st.progress || "");
+  if (counted && +counted[2]) return { percent: Math.max(4, Math.min(99, 100 * counted[1] / counted[2])), text: st.seconds + " s" };
+  const e = st.estimate;
+  if (!e || !e.total) return null;  // the model is still loading, or an app from before this page
+  const share = e.elapsed / e.total;
+  const left = Math.round(e.total - e.elapsed);
+  let percent = share < 0.9 ? 100 * share : 99 - 9 * Math.exp(-(share - 0.9) * 4);
+  if (percent < shown) percent = Math.min(99, shown + (90 - Math.min(90, shown)) / Math.max(1, left));
+  const text = left >= 60 ? "about " + Math.round(left / 60) + " min left"
+    : left >= 5 ? "about " + (left < 15 ? left : Math.round(left / 5) * 5) + " s left"
+    : left >= -10 ? "almost done" : "taking longer than usual";
+  return { percent: Math.max(2, percent), text: st.seconds + " s · " + text };
+}
 
 function result(r, t) {
   const seconds = took(r.seconds);

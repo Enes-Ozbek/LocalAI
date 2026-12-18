@@ -20,7 +20,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from assistant import agent, executor, gpu, llm, safety, scanner
+from assistant import agent, eta, executor, gpu, llm, safety, scanner
 
 PAGE = Path(__file__).resolve().parent / "assistant" / "app.html"
 MAX_LISTED = 2000  # files of the folder sent to the page for the After window
@@ -65,6 +65,7 @@ class App:
         if not self.lock.acquire(blocking=False):
             return {"busy": True, **self.status()}
         job = self.job = {"id": (self.job or {}).get("id", 0) + 1, "text": text, "started": time.time(), "result": None}
+        eta.begin()
 
         def work():
             try:
@@ -72,6 +73,7 @@ class App:
             except Exception as e:  # shown in the page instead of a request that never ends
                 out = {"error": f"{type(e).__name__}: {e}"}
             finally:
+                eta.end()
                 self.lock.release()
             job["result"] = out
 
@@ -85,8 +87,11 @@ class App:
             return {"id": 0, "running": False, "runtime": runtime}
         progress = self.progress or ("Loading the model on your GPU first. It starts when the app opens and takes "
                                      "a few seconds." if runtime["loading"] else "")
-        return {"id": job["id"], "text": job["text"], "running": job["result"] is None, "progress": progress,
-                "seconds": round(time.time() - job["started"]), "result": job["result"], "runtime": runtime}
+        running = job["result"] is None
+        estimate = eta.status(loading=runtime["loading"]) if running else None  # loading is shown on its own
+        return {"id": job["id"], "text": job["text"], "running": running, "progress": progress,
+                "seconds": round(time.time() - job["started"]), "result": job["result"], "runtime": runtime,
+                "estimate": None if runtime["loading"] else estimate}
 
     def busy_text(self) -> str:
         job = self.job

@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-from . import answers, executor, filters, leftovers, llm, safety, scanner, search
+from . import answers, eta, executor, filters, leftovers, llm, safety, scanner, search
 from .schema import READ_TOOLS, SYSTEM_PROMPT, TOOLS, question_prompt, tool_result
 
 ASK_FOLDER = "Which folder do you mean? You can type its name or path, for example 'Downloads' or 'Desktop/new folder'."
@@ -267,16 +267,28 @@ def run(user_text: str, base: Path = Path.home(), model: str = None, progress=No
         history: list = ()) -> Result:
     """progress(text), if given, is told which part of a big folder the model is on. last_folder and history:
     the folder and the messages before this one (Session), for questions."""
+    started, warm = time.perf_counter(), not llm.status().get("loading")  # a loading model isn't timed
     if leftovers.wants_leftovers(user_text):  # leftovers of uninstalled apps: whole app folders, see leftovers.py
+        eta.expect(eta.guess("cleanup"))
         p = leftovers.plan(user_text, base, model, progress)
+        if warm:
+            eta.learn("cleanup", time.perf_counter() - started)
         return Result("cleanup", p["text"], folder=base, steps=p["steps"], blocked=p["blocked"], seconds=p["seconds"])
     if is_question(user_text):
         if QUESTION_MODE == "code":
+            eta.expect(eta.guess("search"))
             r = _code_answer(user_text, base, last_folder, progress)
             if r:
+                if r.kind == "search":
+                    eta.learn("search", time.perf_counter() - started)
                 return r
         else:
-            return _question(user_text, base, model, progress, last_folder, history)
+            eta.expect(eta.guess("question"))
+            r = _question(user_text, base, model, progress, last_folder, history)
+            if warm:
+                eta.learn("question", time.perf_counter() - started)
+            return r
+    eta.expect(eta.guess("first") + eta.guess("part"))  # the folder and its size are not known yet
     messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user_text}]
     seconds = []
 
@@ -292,6 +304,8 @@ def run(user_text: str, base: Path = Path.home(), model: str = None, progress=No
         first = llm.chat(retry, model=model, tools=TOOLS).message
         seconds.append(round(time.perf_counter() - t, 2))
         calls = _calls(first)
+    if warm:
+        eta.learn("first", sum(seconds))
     if not calls:
         return Result("explain", first.content or "", seconds=seconds)
     name, args = calls[0]
@@ -326,13 +340,16 @@ def run(user_text: str, base: Path = Path.home(), model: str = None, progress=No
     planned = scanner.subfolders_of(folder)  # grows with the folders earlier parts created, so later parts reuse them
     saids, changes, failed = [], [], []
     for k, part in enumerate(parts, 1):
+        eta.expect(sum(eta.guess("part", files=len(p)) for p in parts[k - 1:]))
         if progress and len(parts) > 1:
-            progress(f"Looking at part {k} of {len(parts)} ({len(part)} files). Each part takes about a minute.")
+            progress(f"Looking at part {k} of {len(parts)} ({len(part)} files).")
         facts = scanner.scan(folder, display, files=part, duplicate_of=duplicate_of, subfolders=list(planned))
         said, got, secs = _plan_part(messages + [{"role": "tool", "tool_name": "inspect_folder",
                                                   "content": tool_result(facts)}],
                                      facts, folder, display, base, user_text, model)
         seconds += secs
+        if warm:
+            eta.learn("part", sum(secs), files=len(part))
         saids.append(said)
         if got is None:
             failed.append(k)
