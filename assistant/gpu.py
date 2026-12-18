@@ -2,12 +2,13 @@
 
 The app looks up the graphics card's own memory when it opens and picks one of two setups:
 
-    up to 6 GB, or not found   40 files per part, 8,192 tokens of context  (what the app always used)
-    8 GB or more               80 files per part, 16,384 tokens of context (fewer parts, so a big folder is faster)
+    up to 6 GB, or not found   40 files per part, 16,384 tokens of context
+    8 GB or more               80 files per part, 32,768 tokens of context (fewer parts, so a big folder is faster)
 
-The model is the same 4B in both. Its weights take about 3 GB, so the extra memory goes to the longer context:
-80 files are about 6,000 tokens of facts plus 3,000 of answer, and a retry repeats the plan once more, so 16,384
-leaves room where 8,192 would not.
+The model is the same 4B in both. Its weights take about 3 GB. Qwen3.5 keeps a context cache only for its 8
+attention layers (the other 24 keep a fixed-size state), so context is cheap: about 32 KB a token, 0.5 GB for
+16,384. 40 files are about 4,500 tokens of facts and up to 3,500 of answer, which 8,192 could not always hold
+(the RX 5600 XT cut 2 of 10 parts off in December 2026), and a retry repeats the plan once more.
 
 Where the number comes from, first found wins:
     GPU_MEMORY_GB   set it yourself (for example GPU_MEMORY_GB=8, or 6 to keep the small setup on a big card)
@@ -17,8 +18,9 @@ Where the number comes from, first found wins:
     llama.cpp       `llama-server --list-devices`, the cards llama.cpp itself can use (also outside Windows)
 Nothing found: the small setup, which works on every card the app ran on so far.
 
-If llama-server can't start with the longer context (not enough free memory), llm.py starts it again with the
-small setup, and a server that was already running with a shorter context makes the parts small again too.
+If llama-server can't start with a setup's context (not enough free memory), llm.py starts it again one setup
+lower (LARGE -> SMALL -> SAFE, 8,192 tokens), and a server that was already running with a shorter context makes
+the parts small again too.
 """
 
 import os
@@ -41,9 +43,10 @@ class Setup:
     folders: int     # app folders per model request in a leftover cleanup (leftovers.PART)
 
 
-SMALL = Setup("6 GB", 0, 40, 8192, 25)
-LARGE = Setup("8 GB+", 7.5, 80, 16384, 50)  # 7.5: an "8 GB" card can report a little less than 8 GiB
-SETUPS = (SMALL, LARGE)
+SAFE = Setup("low memory", 0, 40, 8192, 25)  # only when the others don't start: what the app used until 2026-12
+SMALL = Setup("6 GB", 0, 40, 16384, 25)
+LARGE = Setup("8 GB+", 7.5, 80, 32768, 50)  # 7.5: an "8 GB" card can report a little less than 8 GiB
+SETUPS = (SMALL, LARGE)  # picked by memory; SAFE only as a fallback
 
 
 @dataclass(frozen=True)
@@ -100,12 +103,19 @@ def use(s: Setup, gpu=None, reason: str = "") -> Setup:
     return s
 
 
+def lower(s: Setup):
+    """The next setup down when s doesn't start, or None: LARGE -> SMALL -> SAFE."""
+    return {LARGE: SMALL, SMALL: SAFE}.get(s)
+
+
 def fit(context: int):
     """llama-server runs with this much context (it was already running, or had to start with less): files
-    per part go back to the small setup when the bigger one doesn't fit."""
+    per part go down to the biggest setup that fits in it."""
     s = active["setup"]
     if context and context < s.context:
-        use(SMALL, reason=f"the model runs with {context:,} tokens of context")
+        fits = [x for x in (SAFE, SMALL, LARGE) if x.context <= context]
+        use(max(fits, key=lambda x: x.context) if fits else SAFE,
+            reason=f"the model runs with {context:,} tokens of context")
 
 
 def info() -> dict:

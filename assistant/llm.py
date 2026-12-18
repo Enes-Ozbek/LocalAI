@@ -13,12 +13,20 @@ server that was already running (one you started yourself, or Ollama's own app) 
 embed() gives meaning vectors for search, from a small embedding model: llama-server with EMBED_GGUF (started like the
 chat model, on its own port) when that file is there, otherwise Ollama's nomic-embed-text if Ollama runs and has it.
 Without either, search still works by name, folder and text.
+
+Speed-up: Qwen3.5 files carry a multi-token prediction (MTP) head, a small extra layer trained to guess the next
+tokens. llama-server with --spec-type draft-mtp lets it guess a few tokens ahead and has the full model check them
+all in one step; a wrong guess is thrown away, so at temperature 0 the answer is the one the model would write
+anyway, only sooner. Writing the plan is most of the time a big folder takes, so this matters there. Used when the
+GGUF has the head (nextn_predict_layers in its header); LLM_SPEC=off turns it off, and a llama-server that doesn't
+start with it is started again without it.
 """
 
 import atexit
 import json
 import os
 import shutil
+import struct
 import subprocess
 import sys
 import threading
@@ -52,8 +60,11 @@ _embed_off_until = 0.0  # after a failure, search goes on without meanings for a
 
 OPTIONS = {
     "temperature": 0,   # same input -> same answer; important for testing
-    "num_ctx": 8192,    # enough for the tools + a folder of up to 40 files; gpu.py makes it longer on bigger cards
+    "num_ctx": 16384,   # the tools + 40 files of facts + the plan; gpu.py sets it from the GPU's memory
 }
+SPEC = os.environ.get("LLM_SPEC", "mtp").lower()  # "off": no MTP guessing (see the top of this file)
+SPEC_DRAFT = os.environ.get("LLM_SPEC_DRAFT", "3")  # tokens guessed ahead per step
+_spec = {"on": None, "why": ""}  # None: not decided yet; then whether the running llama-server uses MTP
 _context_checked = False  # whether the running llama-server's context was compared with the setup yet
 
 
@@ -97,8 +108,9 @@ def start():
 
 
 def status() -> dict:
-    """{"loading", "ready", "error"}: whether the model is loading, loaded, or couldn't start (and why)."""
-    return dict(_state)
+    """{"loading", "ready", "error", "speedup"}: whether the model is loading, loaded, or couldn't start (and why),
+    and whether llama-server guesses ahead with the MTP head."""
+    return {**_state, "speedup": bool(_spec["on"])}
 
 
 def stop():
@@ -114,20 +126,85 @@ def stop():
 
 def _ensure_server():
     """Starts llama-server with our GGUF on the GPU, unless one is already answering on SERVER. Starts it again if
-    it was closed since (for example in Task Manager). On a big card it starts with the longer context (gpu.py);
-    when that doesn't start, it starts again with the small setup's."""
+    it was closed since (for example in Task Manager). It starts with the MTP speed-up and the context gpu.py picked;
+    when that doesn't start, it tries again without the speed-up, then with less context (gpu.lower)."""
     global _context_checked
     from . import gpu
-    try:
-        _ensure_once()
-    except RuntimeError:
-        if OPTIONS["num_ctx"] <= gpu.SMALL.context or _server is None or _server.poll() is None:
-            raise  # not about the context: llama-server is missing, or it is still loading after the wait
-        gpu.use(gpu.SMALL, reason=f"llama-server didn't start with {OPTIONS['num_ctx']:,} tokens of context")
-        _ensure_once()
+    while True:
+        try:
+            _ensure_once()
+            break
+        except RuntimeError:
+            if _server is None or _server.poll() is None:
+                raise  # not a start that failed: llama-server is missing, or still loading after the wait
+            if _spec["on"]:
+                _spec.update(on=False, why="llama-server didn't start with it")
+                continue
+            down = gpu.lower(gpu.active["setup"])
+            if down is None or OPTIONS["num_ctx"] <= down.context:
+                raise
+            gpu.use(down, reason=f"llama-server didn't start with {OPTIONS['num_ctx']:,} tokens of context")
+            _spec["on"] = None  # try the speed-up again with the smaller context
     if not _context_checked:
         _context_checked = True
         gpu.fit(_served_context())
+
+
+def has_mtp(gguf: Path) -> bool:
+    """Whether the GGUF file carries a multi-token prediction head (Qwen3.5: '<arch>.nextn_predict_layers' > 0).
+    Reads only the start of the file's header."""
+    try:
+        with open(gguf, "rb") as f:
+            if f.read(4) != b"GGUF":
+                return False
+            f.read(4 + 8)  # version, tensor count
+            (n_keys,) = struct.unpack("<Q", f.read(8))
+            for _ in range(n_keys):
+                key = _gguf_string(f)
+                (kind,) = struct.unpack("<I", f.read(4))
+                value = _gguf_value(f, kind)
+                if key.endswith(".nextn_predict_layers"):
+                    return isinstance(value, int) and value > 0
+    except (OSError, struct.error, ValueError, UnicodeDecodeError):
+        pass
+    return False
+
+
+_GGUF_NUMBERS = {0: "B", 1: "b", 2: "H", 3: "h", 4: "I", 5: "i", 6: "f", 7: "?", 10: "Q", 11: "q", 12: "d"}
+
+
+def _gguf_string(f) -> str:
+    (n,) = struct.unpack("<Q", f.read(8))
+    return f.read(n).decode("utf-8")
+
+
+def _gguf_value(f, kind: int):
+    if kind == 8:
+        return _gguf_string(f)
+    if kind == 9:  # an array: skipped, only its size matters here
+        (inner,), (n,) = struct.unpack("<I", f.read(4)), struct.unpack("<Q", f.read(8))
+        if inner in _GGUF_NUMBERS:
+            f.seek(struct.calcsize("<" + _GGUF_NUMBERS[inner]) * n, 1)
+        else:
+            for _ in range(n):
+                _gguf_value(f, inner)
+        return None
+    if kind not in _GGUF_NUMBERS:
+        raise ValueError(f"unknown GGUF value type {kind}")
+    fmt = "<" + _GGUF_NUMBERS[kind]
+    return struct.unpack(fmt, f.read(struct.calcsize(fmt)))[0]
+
+
+def _spec_args() -> list:
+    """llama-server's arguments for the MTP speed-up, or [] when it is off or the model has no MTP head."""
+    if _spec["on"] is None:
+        if SPEC in ("off", "0", "no", "none"):
+            _spec.update(on=False, why="turned off with LLM_SPEC")
+        elif not has_mtp(GGUF):
+            _spec.update(on=False, why=f"{GGUF.name} has no MTP head")
+        else:
+            _spec.update(on=True, why="")
+    return ["--spec-type", "draft-mtp", "--spec-draft-n-max", SPEC_DRAFT] if _spec["on"] else []
 
 
 def _served_context() -> int:
@@ -148,9 +225,11 @@ def _ensure_once():
         for path in (LLAMA_SERVER, GGUF):
             if not path.exists():
                 raise RuntimeError(f"llama-server is not running at {SERVER} and can't be started: {path} not found")
-        print(f"Loading {GGUF.name} with llama.cpp...", file=sys.stderr)
+        speedup = _spec_args()
+        print(f"Loading {GGUF.name} with llama.cpp ({OPTIONS['num_ctx']:,} tokens of context"
+              f"{', MTP speed-up' if speedup else ''})...", file=sys.stderr)
         _server = _launch([str(LLAMA_SERVER), "-m", str(GGUF), "--jinja", "-ngl", "99",
-                           "-c", str(OPTIONS["num_ctx"]), "--port", str(urlparse(SERVER).port or 8080)],
+                           "-c", str(OPTIONS["num_ctx"]), "--port", str(urlparse(SERVER).port or 8080)] + speedup,
                           "llama-server.log", "llama-server")
         return _server
     _ensure(lambda: _server, launch, _server_ready, 180, "llama-server", "llama-server.log")
@@ -298,6 +377,8 @@ def _server_chat(messages, model, tools, format, options):
             "chat_template_kwargs": {"enable_thinking": False}}
     if tools:
         body["tools"] = tools
+    if options.get("num_predict"):  # most tokens to write: a model stuck repeating itself stops there
+        body["max_tokens"] = options["num_predict"]
     if format:
         body["response_format"] = {"type": "json_schema", "json_schema": {"name": "answer", "schema": format}}
     req = urllib.request.Request(f"{SERVER}/v1/chat/completions", data=json.dumps(body).encode("utf-8"),

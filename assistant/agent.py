@@ -35,7 +35,10 @@ ONLY_THESE = ("Error: the user only asked about {}. Leave the other files alone 
               "with the change the user asked for.")
 NO_PLAN = "(I couldn't put together a usable plan this time. Please ask again.)"
 RETRIES = 2  # extra model calls when the model asks first or sends a plan that can't be read
-MAX_PARTS = 10  # at most 400 files per request on a 6 GB card (about 10 minutes), 800 with 8 GB or more
+MAX_PARTS = 10  # at most 400 files per request on a 6 GB card, 800 with 8 GB or more
+# Most tokens the model may write for one part: plans take 40 to 85 a file, so this only stops a model that
+# keeps repeating itself, before it fills the whole context (minutes of writing for nothing)
+ANSWER_TOKENS_PER_FILE, ANSWER_TOKENS_BASE = 150, 1000
 DELETES = re.compile(r"\b(delete|remove|trash|erase|get rid of)\b", re.I)
 ASKING = re.compile(r"\?|\b(would you like|shall i|should i|do you want|please confirm|let me know|"
                     r"haven'?t specified|not sure which)\b", re.I)
@@ -92,14 +95,16 @@ def _explanation(text: str) -> str:
     return "\n".join(kept).strip()
 
 
-def decide(messages: list, user_text: str, model: str = None) -> tuple:
+def decide(messages: list, user_text: str, model: str = None, files: int = None) -> tuple:
     """Step 2: the model explains the files and proposes changes. Returns (text, changes or None, seconds).
     If it only asks "shall I?" although the user asked for changes, it is told to go ahead; if its plan
-    can't be read, it is told the right format. At most RETRIES extra calls."""
+    can't be read, it is told the right format. At most RETRIES extra calls. files: how many files the model
+    sees, which caps how long its answer may be."""
     history, seconds = list(messages), []
+    options = {"num_predict": ANSWER_TOKENS_BASE + ANSWER_TOKENS_PER_FILE * files} if files else None
     for _ in range(1 + RETRIES):
         t = time.perf_counter()
-        reply = llm.chat(history, model=model, tools=TOOLS).message
+        reply = llm.chat(history, model=model, tools=TOOLS, options=options).message
         seconds.append(round(time.perf_counter() - t, 2))
         if len(seconds) == 1:
             first_text = reply.content or ""
@@ -379,7 +384,7 @@ def run(user_text: str, base: Path = Path.home(), model: str = None, progress=No
 def _plan_part(messages: list, facts: dict, folder: Path, display: str, base: Path, user_text: str,
                model: str) -> tuple:
     """The model's explanation and changes for one part: (text, changes or None, seconds)."""
-    said, changes, seconds = decide(messages, user_text, model)
+    said, changes, seconds = decide(messages, user_text, model, files=len(facts["files"]))
     if changes is None or safety.NO_CHANGE.search(user_text):
         return said, changes, seconds
     allowed, blocked = _check(changes, facts, folder, display, base, user_text)
@@ -390,7 +395,7 @@ def _plan_part(messages: list, facts: dict, folder: Path, display: str, base: Pa
             {"role": "assistant", "content": said,
              "tool_calls": [{"function": {"name": "propose_changes", "arguments": {"changes": changes}}}]},
             {"role": "tool", "tool_name": "propose_changes", "content": ONLY_THESE.format(asked)}]
-        again, retried, secs = decide(messages, user_text, model)
+        again, retried, secs = decide(messages, user_text, model, files=len(facts["files"]))
         seconds += secs
         if retried is not None:
             said, changes = again or said, retried

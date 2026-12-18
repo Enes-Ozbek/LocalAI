@@ -92,3 +92,20 @@ def test_explaining_a_big_folder_gives_an_overview(base, model):
     r = agent.run("what's in my archive folder? don't change anything", base=base)
     assert r.kind == "explain" and len(seen(sent[1])) == scanner.MAX_FILES
     assert "photos" in r.text and "are exact copies" in r.text and r.text.endswith("Mostly photos and lecture notes.")
+
+
+def test_each_part_caps_how_long_the_answer_may_be(base, monkeypatch):
+    """A model that keeps repeating itself stops after about 150 tokens a file instead of filling the context."""
+    from assistant import llm
+    asked = []
+
+    def chat(messages, **kw):
+        asked.append(kw.get("options"))
+        if len(asked) == 1:
+            return reply("inspect_folder", folder="Archive")
+        return reply("propose_changes", "ok", changes=[])
+    monkeypatch.setattr(llm, "chat", chat)
+    agent.run("organize the archive folder", base)
+    caps = [o["num_predict"] for o in asked[1:]]
+    assert asked[0] is None and caps and all(c == agent.ANSWER_TOKENS_BASE + agent.ANSWER_TOKENS_PER_FILE *
+                                             scanner.MAX_FILES for c in caps)
